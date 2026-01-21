@@ -6,68 +6,57 @@
   <style>
     body {
       margin: 0;
-      background: radial-gradient(circle at top, #141b3a, #05060a);
-      color: #f0f0f0;
-      font-family: "Segoe UI", Arial, sans-serif;
+      background: #05060a;
+      color: #fff;
+      font-family: Arial, sans-serif;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
     }
     #topBar {
       height: 50px;
-      background: rgba(0,0,0,0.7);
+      background: #0a0a12;
       border-bottom: 2px solid #0af;
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 20px;
-      box-sizing: border-box;
-    }
-    #topBar span {
       font-size: 14px;
-    }
-    #levelInfo {
-      font-weight: bold;
-      color: #0f0;
     }
     #xpBar {
       width: 200px;
       height: 10px;
-      border: 1px solid #0af;
       background: #111;
-      position: relative;
-      margin-left: 10px;
+      border: 1px solid #0af;
       border-radius: 4px;
       overflow: hidden;
       display: inline-block;
+      margin-left: 10px;
     }
     #xpFill {
-      position: absolute;
-      top: 0;
-      left: 0;
       height: 100%;
       width: 0%;
       background: linear-gradient(90deg, #0af, #0f0);
     }
-
     #main {
+      flex: 1;
       display: flex;
-      height: calc(100vh - 50px);
     }
-
     #sidebar {
       width: 280px;
-      background: rgba(0,0,0,0.7);
+      background: #0a0a12;
       border-right: 2px solid #0af;
       padding: 15px;
-      box-sizing: border-box;
       overflow-y: auto;
+      box-sizing: border-box;
     }
-
     .game-card {
       background: #111522;
+      border: 1px solid #0af;
       border-radius: 8px;
       padding: 10px;
       margin-bottom: 10px;
-      border: 1px solid #0af;
       cursor: pointer;
       transition: 0.15s;
     }
@@ -84,7 +73,6 @@
       font-size: 11px;
       opacity: 0.7;
     }
-
     #gameContainer {
       flex: 1;
       position: relative;
@@ -92,29 +80,21 @@
       align-items: center;
       justify-content: center;
     }
-
     canvas {
       border: 2px solid #0af;
-      box-shadow: 0 0 20px #0af;
       background: #000;
-      image-rendering: pixelated;
+      box-shadow: 0 0 20px #0af;
     }
-
-    #gameTitleOverlay {
+    #titleOverlay {
       position: absolute;
       top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 18px;
+      font-size: 20px;
       font-weight: bold;
       text-shadow: 0 0 6px #000;
     }
-
     #hint {
       position: absolute;
       bottom: 10px;
-      left: 50%;
-      transform: translateX(-50%);
       font-size: 12px;
       opacity: 0.8;
     }
@@ -124,7 +104,7 @@
   <div id="topBar">
     <span>Galaxia Arcade</span>
     <span>
-      Level: <span id="levelInfo">1</span>
+      Level: <span id="level">1</span>
       <div id="xpBar"><div id="xpFill"></div></div>
       <span id="xpText">0 / 100 XP</span>
     </span>
@@ -132,22 +112,19 @@
 
   <div id="main">
     <div id="sidebar"></div>
-
     <div id="gameContainer">
-      <div id="gameTitleOverlay">Select a game from the left</div>
+      <div id="titleOverlay">Select a game</div>
       <div id="hint"></div>
     </div>
   </div>
 
   <script>
-    // =========================
-    // GLOBAL LEVEL / XP SYSTEM
-    // =========================
+    // ===== GLOBAL XP / LEVEL =====
     let level = 1;
     let xp = 0;
     let xpToNext = 100;
 
-    const levelInfo = document.getElementById("levelInfo");
+    const levelEl = document.getElementById("level");
     const xpFill = document.getElementById("xpFill");
     const xpText = document.getElementById("xpText");
 
@@ -162,64 +139,41 @@
     }
 
     function updateXPUI() {
-      levelInfo.textContent = level;
-      const ratio = xp / xpToNext;
-      xpFill.style.width = (ratio * 100) + "%";
-      xpText.textContent = `${xp} / ${xpToNext} XP`;
+      levelEl.textContent = level;
+      xpFill.style.width = (xp / xpToNext * 100) + "%";
+      xpText.textContent = xp + " / " + xpToNext + " XP";
     }
-
     updateXPUI();
 
-    // =========================
-    // GAME MANAGEMENT
-    // =========================
-    const gameContainer = document.getElementById("gameContainer");
-    const gameTitleOverlay = document.getElementById("gameTitleOverlay");
-    const hint = document.getElementById("hint");
+    // ===== HUB / GAME REGISTRY =====
     const sidebar = document.getElementById("sidebar");
+    const gameContainer = document.getElementById("gameContainer");
+    const titleOverlay = document.getElementById("titleOverlay");
+    const hintEl = document.getElementById("hint");
 
     let currentLoop = null;
-
-    const keys = {};
+    let keys = {};
     window.addEventListener("keydown", e => keys[e.key] = true);
     window.addEventListener("keyup", e => keys[e.key] = false);
 
-    const baseGames = [
-      { id: "platformer_lvl1", title: "Starfall Platformer L1", type: "2D Platformer • Easy", engine: "platformer", config: { level: 1 } },
-      { id: "platformer_lvl2", title: "Starfall Platformer L2", type: "2D Platformer • Medium", engine: "platformer", config: { level: 2 } },
-      { id: "platformer_lvl3", title: "Starfall Platformer L3", type: "2D Platformer • Hard", engine: "platformer", config: { level: 3 } },
-      { id: "platformer_lvl4", title: "Starfall Platformer L4", type: "2D Platformer • Vertical", engine: "platformer", config: { level: 4 } },
-      { id: "platformer_lvl5", title: "Starfall Platformer L5", type: "2D Platformer • Long Run", engine: "platformer", config: { level: 5 } },
-
-      { id: "shooter_easy", title: "Nebula Assault Easy", type: "Top‑Down Shooter • Easy", engine: "shooter", config: { spawnRate: 55 } },
-      { id: "shooter_normal", title: "Nebula Assault Normal", type: "Top‑Down Shooter • Normal", engine: "shooter", config: { spawnRate: 40 } },
-      { id: "shooter_hard", title: "Nebula Assault Hard", type: "Top‑Down Shooter • Hard", engine: "shooter", config: { spawnRate: 30 } },
-      { id: "shooter_insane", title: "Nebula Assault Insane", type: "Top‑Down Shooter • Insane", engine: "shooter", config: { spawnRate: 20 } },
-
-      { id: "runner2d_easy", title: "Void Runner 2D Easy", type: "2D Runner • Easy", engine: "runner2d", config: { speed: 5 } },
-      { id: "runner2d_normal", title: "Void Runner 2D Normal", type: "2D Runner • Normal", engine: "runner2d", config: { speed: 7 } },
-      { id: "runner2d_hard", title: "Void Runner 2D Hard", type: "2D Runner • Hard", engine: "runner2d", config: { speed: 9 } }
+    const games = [
+      { id: "starfall",   title: "Starfall Platformer", type: "2D Platformer",      start: startStarfall },
+      { id: "nebula",     title: "Nebula Assault",      type: "Top‑Down Shooter",   start: startNebula },
+      { id: "voidrunner", title: "Void Runner 2D",      type: "Lane Runner",        start: startVoidRunner },
+      { id: "breaker",    title: "Quantum Breaker",     type: "Brick Breaker",      start: startBreaker },
+      { id: "pong",       title: "Galaxia Pong",        type: "Pong vs AI",         start: startPong },
+      { id: "meteor",     title: "Meteor Dodge",        type: "Falling Survival",   start: startMeteor },
+      { id: "snake",      title: "Orbit Snake",         type: "Snake",              start: startSnake },
+      { id: "flap",       title: "Astro Flap",          type: "Flappy‑like",        start: startFlap },
+      { id: "lasers",     title: "Laser Grid",          type: "Avoid Lasers",       start: startLasers },
+      { id: "orbs",       title: "Orb Collector",       type: "Timed Collect",      start: startOrbs }
     ];
-
-    const extraGames = [];
-    let counter = 1;
-    while (baseGames.length + extraGames.length < 55) {
-      extraGames.push(
-        { id: "platformer_challenge_" + counter, title: "Starfall Challenge " + counter, type: "2D Platformer • Challenge", engine: "platformer", config: { level: (counter % 5) + 1 } },
-        { id: "shooter_arena_" + counter, title: "Nebula Arena " + counter, type: "Shooter • Arena", engine: "shooter", config: { spawnRate: 35 - (counter % 10) } },
-        { id: "runner2d_speed_" + counter, title: "Void Runner Speed " + counter, type: "2D Runner • Speedrun", engine: "runner2d", config: { speed: 6 + (counter % 5) } }
-      );
-      counter++;
-    }
-
-    const allGames = baseGames.concat(extraGames.slice(0, Math.max(0, 55 - baseGames.length)));
 
     function buildSidebar() {
       sidebar.innerHTML = "";
-      allGames.forEach(g => {
+      games.forEach(g => {
         const card = document.createElement("div");
         card.className = "game-card";
-        card.dataset.id = g.id;
         card.innerHTML = `
           <div class="game-title">${g.title}</div>
           <div class="game-type">${g.type}</div>
@@ -228,32 +182,25 @@
         sidebar.appendChild(card);
       });
     }
-
     buildSidebar();
 
     function clearGame() {
       if (currentLoop) cancelAnimationFrame(currentLoop);
       currentLoop = null;
       gameContainer.innerHTML = "";
-      gameContainer.appendChild(gameTitleOverlay);
-      gameContainer.appendChild(hint);
+      gameContainer.appendChild(titleOverlay);
+      gameContainer.appendChild(hintEl);
     }
 
     function loadGame(game) {
       clearGame();
-      if (game.engine === "platformer") startPlatformer(game.config);
-      if (game.engine === "shooter") startShooter(game.config);
-      if (game.engine === "runner2d") startRunner2D(game.config);
+      titleOverlay.textContent = game.title;
+      game.start();
     }
 
-    // =========================
-    // GAME 1: STARFALL PLATFORMER
-    // =========================
-    function startPlatformer(config) {
-      const levelNum = config.level || 1;
-      gameTitleOverlay.textContent = "Starfall Platformer L" + levelNum;
-      hint.textContent = "A/D or Arrows to move • Space/W/Up to jump";
-
+    // ===== GAME 1: STARFALL PLATFORMER =====
+    function startStarfall() {
+      hintEl.textContent = "A/D or Arrows to move • Space/W/Up to jump";
       const canvas = document.createElement("canvas");
       canvas.width = 800;
       canvas.height = 450;
@@ -263,84 +210,42 @@
       const world = {
         gravity: 0.7,
         tileSize: 40,
-        width: 50,
+        width: 40,
         height: 14,
         tiles: []
       };
 
-      function genLevel(level) {
+      function genLevel() {
         world.tiles = [];
         for (let y = 0; y < world.height; y++) {
           const row = [];
           for (let x = 0; x < world.width; x++) {
-            let tile = 0;
-            if (y === world.height - 2) tile = 1;
-
-            if (level === 1) {
-              if (y === world.height - 5 && x % 6 === 0) tile = 1;
-            } else if (level === 2) {
-              if (y === world.height - 5 && x % 5 === 0) tile = 1;
-              if (y === world.height - 8 && x % 8 === 3) tile = 1;
-            } else if (level === 3) {
-              if (y === world.height - 5 && x % 4 === 0) tile = 1;
-              if (y === world.height - 8 && x % 7 === 2) tile = 1;
-            } else if (level === 4) {
-              if (y === world.height - 4 && x % 5 === 0) tile = 1;
-              if (y === world.height - 7 && x % 5 === 2) tile = 1;
-              if (y === world.height - 10 && x % 5 === 1) tile = 1;
-            } else if (level === 5) {
-              if (y === world.height - 5 && x % 4 === 0) tile = 1;
-              if (y === world.height - 8 && x % 4 === 2) tile = 1;
-              if (y === world.height - 11 && x % 4 === 1) tile = 1;
-            }
-
-            row.push(tile);
+            let t = 0;
+            if (y === world.height - 2) t = 1;
+            if (y === world.height - 5 && x % 5 === 0) t = 1;
+            if (y === world.height - 8 && x % 7 === 3) t = 1;
+            row.push(t);
           }
           world.tiles.push(row);
         }
       }
+      genLevel();
 
-      genLevel(levelNum);
-
-      const player = {
-        x: 80,
-        y: 200,
-        w: 28,
-        h: 40,
-        vx: 0,
-        vy: 0,
-        onGround: false,
-        coins: 0
-      };
-
+      const player = { x: 80, y: 200, w: 28, h: 40, vx: 0, vy: 0, onGround: false };
       const coins = [];
-      function spawnCoins() {
-        coins.length = 0;
-        for (let i = 0; i < 18; i++) {
-          coins.push({
-            x: 200 + i * 80,
-            y: 200 - (i % 3) * 60,
-            r: 10,
-            taken: false
-          });
-        }
+      for (let i = 0; i < 20; i++) {
+        coins.push({ x: 200 + i * 80, y: 200 - (i % 3) * 60, r: 10, taken: false });
       }
-      spawnCoins();
-
-      const camera = { x: 0, y: 0 };
+      const camera = { x: 0 };
 
       function rectIntersect(a, b) {
-        return a.x < b.x + b.w &&
-               a.x + a.w > b.x &&
-               a.y < b.y + b.h &&
-               a.y + a.h > b.y;
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
       }
 
       function updatePlayer() {
         let input = 0;
         if (keys["a"] || keys["ArrowLeft"]) input -= 1;
         if (keys["d"] || keys["ArrowRight"]) input += 1;
-
         player.vx = input * 3.2;
         player.vy += world.gravity;
 
@@ -355,15 +260,11 @@
 
         camera.x = player.x - canvas.width / 2;
         if (camera.x < 0) camera.x = 0;
-        if (camera.x > world.width * world.tileSize - canvas.width) {
-          camera.x = world.width * world.tileSize - canvas.width;
-        }
       }
 
       function resolveCollisions(horizontal) {
         const ts = world.tileSize;
         player.onGround = false;
-
         const minX = Math.floor(player.x / ts) - 1;
         const maxX = Math.floor((player.x + player.w) / ts) + 1;
         const minY = Math.floor(player.y / ts) - 1;
@@ -373,10 +274,8 @@
           for (let x = minX; x <= maxX; x++) {
             if (y < 0 || y >= world.height || x < 0 || x >= world.width) continue;
             if (world.tiles[y][x] === 0) continue;
-
             const tileRect = { x: x * ts, y: y * ts, w: ts, h: ts };
             const pRect = { x: player.x, y: player.y, w: player.w, h: player.h };
-
             if (rectIntersect(pRect, tileRect)) {
               if (horizontal) {
                 if (player.vx > 0) player.x = tileRect.x - player.w;
@@ -399,28 +298,18 @@
       function updateCoins() {
         for (let c of coins) {
           if (c.taken) continue;
-          const dx = (c.x - player.x);
-          const dy = (c.y - player.y);
+          const dx = c.x - player.x;
+          const dy = c.y - player.y;
           if (Math.sqrt(dx*dx + dy*dy) < 30) {
             c.taken = true;
-            player.coins++;
             addXP(10);
           }
-        }
-      }
-
-      function checkLevelComplete() {
-        const allTaken = coins.every(c => c.taken);
-        if (allTaken) {
-          addXP(50);
-          spawnCoins();
         }
       }
 
       function draw() {
         ctx.fillStyle = "#050510";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-
         const ts = world.tileSize;
         for (let y = 0; y < world.height; y++) {
           for (let x = 0; x < world.width; x++) {
@@ -435,7 +324,6 @@
             }
           }
         }
-
         for (let c of coins) {
           if (c.taken) continue;
           const sx = c.x - camera.x;
@@ -445,7 +333,6 @@
           ctx.arc(sx, sy, c.r, 0, Math.PI * 2);
           ctx.fill();
         }
-
         ctx.fillStyle = "#0af";
         ctx.fillRect(player.x - camera.x, player.y, player.w, player.h);
       }
@@ -453,41 +340,27 @@
       function loop() {
         updatePlayer();
         updateCoins();
-        checkLevelComplete();
         draw();
         currentLoop = requestAnimationFrame(loop);
       }
-
       loop();
     }
 
-    // =========================
-    // GAME 2: NEBULA ASSAULT
-    // =========================
-    function startShooter(config) {
-      const spawnRate = config.spawnRate || 40;
-      gameTitleOverlay.textContent = "Nebula Assault";
-      hint.textContent = "WASD to move • Mouse to aim • Click to shoot";
-
+    // ===== GAME 2: NEBULA ASSAULT (TOP-DOWN SHOOTER) =====
+    function startNebula() {
+      hintEl.textContent = "WASD to move • Mouse to aim • Click to shoot";
       const canvas = document.createElement("canvas");
       canvas.width = 800;
       canvas.height = 450;
       const ctx = canvas.getContext("2d");
       gameContainer.appendChild(canvas);
 
-      const player = {
-        x: canvas.width / 2,
-        y: canvas.height / 2,
-        r: 14,
-        speed: 3,
-        reload: 0
-      };
-
+      const player = { x: canvas.width/2, y: canvas.height/2, r: 14, speed: 3, reload: 0 };
       const bullets = [];
       const enemies = [];
       let spawnTimer = 0;
 
-      const mouse = { x: canvas.width / 2, y: canvas.height / 2, down: false };
+      const mouse = { x: canvas.width/2, y: canvas.height/2, down: false };
       canvas.addEventListener("mousemove", e => {
         const rect = canvas.getBoundingClientRect();
         mouse.x = e.clientX - rect.left;
@@ -503,11 +376,7 @@
         if (side === 1) { x = canvas.width; y = Math.random() * canvas.height; }
         if (side === 2) { x = Math.random() * canvas.width; y = 0; }
         if (side === 3) { x = Math.random() * canvas.width; y = canvas.height; }
-        enemies.push({
-          x, y,
-          r: 12,
-          speed: 1.2 + Math.random() * 0.8
-        });
+        enemies.push({ x, y, r: 12, speed: 1.2 + Math.random()*0.8 });
       }
 
       function update() {
@@ -520,23 +389,13 @@
         dx /= len; dy /= len;
         player.x += dx * player.speed;
         player.y += dy * player.speed;
-
-        if (player.x < 0) player.x = 0;
-        if (player.x > canvas.width) player.x = canvas.width;
-        if (player.y < 0) player.y = 0;
-        if (player.y > canvas.height) player.y = canvas.height;
+        player.x = Math.max(0, Math.min(canvas.width, player.x));
+        player.y = Math.max(0, Math.min(canvas.height, player.y));
 
         if (player.reload > 0) player.reload--;
-
         if (mouse.down && player.reload === 0) {
           const angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
-          bullets.push({
-            x: player.x,
-            y: player.y,
-            vx: Math.cos(angle) * 6,
-            vy: Math.sin(angle) * 6,
-            life: 80
-          });
+          bullets.push({ x: player.x, y: player.y, vx: Math.cos(angle)*6, vy: Math.sin(angle)*6, life: 80 });
           player.reload = 10;
         }
 
@@ -545,23 +404,24 @@
           b.y += b.vy;
           b.life--;
         }
-        for (let i = bullets.length - 1; i >= 0; i--) {
-          if (bullets[i].life <= 0) bullets.splice(i, 1);
+        for (let i = bullets.length-1; i >= 0; i--) {
+          if (b
+ullets[i].life <= 0) bullets.splice(i, 1);
         }
 
         spawnTimer--;
         if (spawnTimer <= 0) {
           spawnEnemy();
-          spawnTimer = spawnRate;
+          spawnTimer = 40;
         }
 
         for (let e of enemies) {
           const angle = Math.atan2(player.y - e.y, player.x - e.x);
-          e.x += Math.cos(angle) * e.speed;
-          e.y += Math.sin(angle) * e.speed;
+          e.x += Math.cos(angle)*e.speed;
+          e.y += Math.sin(angle)*e.speed;
         }
 
-        for (let i = enemies.length - 1; i >= 0; i--) {
+        for (let i = enemies.length-1; i >= 0; i--) {
           const e = enemies[i];
           const distP = Math.hypot(e.x - player.x, e.y - player.y);
           if (distP < e.r + player.r) {
@@ -569,7 +429,7 @@
             enemies.splice(i, 1);
             continue;
           }
-          for (let j = bullets.length - 1; j >= 0; j--) {
+          for (let j = bullets.length-1; j >= 0; j--) {
             const b = bullets[j];
             const distB = Math.hypot(e.x - b.x, e.y - b.y);
             if (distB < e.r + 4) {
@@ -585,23 +445,20 @@
       function draw() {
         ctx.fillStyle = "#02030a";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-
         ctx.fillStyle = "#0af";
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+        ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
         ctx.fill();
-
         ctx.fillStyle = "#ff0";
         for (let b of bullets) {
           ctx.beginPath();
-          ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+          ctx.arc(b.x, b.y, 4, 0, Math.PI*2);
           ctx.fill();
         }
-
         ctx.fillStyle = "#f44";
         for (let e of enemies) {
           ctx.beginPath();
-          ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+          ctx.arc(e.x, e.y, e.r, 0, Math.PI*2);
           ctx.fill();
         }
       }
@@ -611,18 +468,12 @@
         draw();
         currentLoop = requestAnimationFrame(loop);
       }
-
       loop();
     }
 
-    // =========================
-    // GAME 3: VOID RUNNER 2D
-    // =========================
-    function startRunner2D(config) {
-      const speed = config.speed || 7;
-      gameTitleOverlay.textContent = "Void Runner 2D";
-      hint.textContent = "W/S or Up/Down to change lanes";
-
+    // ===== GAME 3: VOID RUNNER 2D (LANE RUNNER) =====
+    function startVoidRunner() {
+      hintEl.textContent = "W/S or Up/Down to change lanes";
       const canvas = document.createElement("canvas");
       canvas.width = 800;
       canvas.height = 450;
@@ -630,23 +481,14 @@
       gameContainer.appendChild(canvas);
 
       const lanesY = [260, 320, 380];
-
-      const player = {
-        lane: 1,
-        x: 120
-      };
-
+      const player = { lane: 1, x: 120 };
       const obstacles = [];
       let spawnTimer = 0;
+      const speed = 7;
 
       function spawnObstacle() {
-        const laneIndex = Math.floor(Math.random() * 3);
-        obstacles.push({
-          laneIndex,
-          x: canvas.width + 40,
-          w: 40,
-          h: 30
-        });
+        const laneIndex = Math.floor(Math.random()*3);
+        obstacles.push({ laneIndex, x: canvas.width + 40, w: 40, h: 30 });
       }
 
       function update() {
@@ -665,11 +507,9 @@
           spawnTimer = 40;
         }
 
-        for (let o of obstacles) {
-          o.x -= speed;
-        }
+        for (let o of obstacles) o.x -= speed;
 
-        for (let i = obstacles.length - 1; i >= 0; i--) {
+        for (let i = obstacles.length-1; i >= 0; i--) {
           const o = obstacles[i];
           if (o.x + o.w < 0) {
             obstacles.splice(i, 1);
@@ -688,7 +528,6 @@
       function draw() {
         ctx.fillStyle = "#02020a";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-
         ctx.strokeStyle = "#0af";
         ctx.lineWidth = 2;
         for (let y of lanesY) {
@@ -697,13 +536,11 @@
           ctx.lineTo(canvas.width, y + 20);
           ctx.stroke();
         }
-
         ctx.fillStyle = "#f44";
         for (let o of obstacles) {
           const y = lanesY[o.laneIndex];
           ctx.fillRect(o.x, y, o.w, o.h);
         }
-
         const py = lanesY[player.lane];
         ctx.fillStyle = "#0f0";
         ctx.fillRect(player.x, py, 30, 30);
@@ -714,7 +551,551 @@
         draw();
         currentLoop = requestAnimationFrame(loop);
       }
+      loop();
+    }
 
+    // ===== GAME 4: QUANTUM BREAKER (BRICK BREAKER) =====
+    function startBreaker() {
+      hintEl.textContent = "Move mouse to control paddle";
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 450;
+      const ctx = canvas.getContext("2d");
+      gameContainer.appendChild(canvas);
+
+      const paddle = { x: canvas.width/2 - 50, y: canvas.height - 30, w: 100, h: 10 };
+      const ball = { x: canvas.width/2, y: canvas.height/2, vx: 4, vy: -4, r: 8 };
+      const bricks = [];
+      const rows = 5, cols = 10, bw = 60, bh = 20, offsetX = 70, offsetY = 60;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          bricks.push({ x: offsetX + c*bw, y: offsetY + r*bh, w: bw-4, h: bh-4, alive: true });
+        }
+      }
+
+      canvas.addEventListener("mousemove", e => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        paddle.x = mx - paddle.w/2;
+      });
+
+      function update() {
+        ball.x += ball.vx;
+        ball.y += ball.vy;
+
+        if (ball.x - ball.r < 0 || ball.x + ball.r > canvas.width) ball.vx *= -1;
+        if (ball.y - ball.r < 0) ball.vy *= -1;
+        if (ball.y > canvas.height + 50) {
+          ball.x = canvas.width/2;
+          ball.y = canvas.height/2;
+          ball.vx = 4;
+          ball.vy = -4;
+        }
+
+        if (ball.x > paddle.x && ball.x < paddle.x + paddle.w && ball.y + ball.r > paddle.y && ball.y - ball.r < paddle.y + paddle.h) {
+          ball.vy *= -1;
+          ball.y = paddle.y - ball.r;
+        }
+
+        for (let b of bricks) {
+          if (!b.alive) continue;
+          if (ball.x > b.x && ball.x < b.x + b.w && ball.y - ball.r < b.y + b.h && ball.y + ball.r > b.y) {
+            b.alive = false;
+            ball.vy *= -1;
+            addXP(5);
+          }
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0af";
+        ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+        ctx.fillStyle = "#ff0";
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = "#f44";
+        for (let b of bricks) {
+          if (!b.alive) continue;
+          ctx.fillRect(b.x, b.y, b.w, b.h);
+        }
+      }
+
+      function loop() {
+        update();
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ===== GAME 5: GALAXIA PONG =====
+    function startPong() {
+      hintEl.textContent = "W/S to move left paddle";
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 450;
+      const ctx = canvas.getContext("2d");
+      gameContainer.appendChild(canvas);
+
+      const paddleL = { x: 40, y: canvas.height/2 - 40, w: 10, h: 80 };
+      const paddleR = { x: canvas.width - 50, y: canvas.height/2 - 40, w: 10, h: 80 };
+      const ball = { x: canvas.width/2, y: canvas.height/2, vx: 4, vy: 3, r: 8 };
+
+      function update() {
+        if (keys["w"]) paddleL.y -= 5;
+        if (keys["s"]) paddleL.y += 5;
+        paddleL.y = Math.max(0, Math.min(canvas.height - paddleL.h, paddleL.y));
+
+        if (ball.y < paddleR.y + paddleR.h/2) paddleR.y -= 3;
+        else paddleR.y += 3;
+        paddleR.y = Math.max(0, Math.min(canvas.height - paddleR.h, paddleR.y));
+
+        ball.x += ball.vx;
+        ball.y += ball.vy;
+
+        if (ball.y - ball.r < 0 || ball.y + ball.r > canvas.height) ball.vy *= -1;
+
+        if (ball.x - ball.r < paddleL.x + paddleL.w && ball.y > paddleL.y && ball.y < paddleL.y + paddleL.h) {
+          ball.vx *= -1;
+          ball.x = paddleL.x + paddleL.w + ball.r;
+          addXP(2);
+        }
+        if (ball.x + ball.r > paddleR.x && ball.y > paddleR.y && ball.y < paddleR.y + paddleR.h) {
+          ball.vx *= -1;
+          ball.x = paddleR.x - ball.r;
+        }
+
+        if (ball.x < 0 || ball.x > canvas.width) {
+          ball.x = canvas.width/2;
+          ball.y = canvas.height/2;
+          ball.vx = -ball.vx;
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0af";
+        ctx.fillRect(paddleL.x, paddleL.y, paddleL.w, paddleL.h);
+        ctx.fillRect(paddleR.x, paddleR.y, paddleR.w, paddleR.h);
+        ctx.fillStyle = "#ff0";
+        ctx.beginPath();
+        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
+        ctx.fill();
+      }
+
+      function loop() {
+        update();
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ===== GAME 6: METEOR DODGE =====
+    function startMeteor() {
+      hintEl.textContent = "A/D or Arrows to move";
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 450;
+      const ctx = canvas.getContext("2d");
+      gameContainer.appendChild(canvas);
+
+      const player = { x: canvas.width/2, y: canvas.height - 40, w: 30, h: 20 };
+      const meteors = [];
+      let spawnTimer = 0;
+      let score = 0;
+
+      function spawnMeteor() {
+        meteors.push({
+          x: Math.random()*canvas.width,
+          y: -20,
+          r: 15 + Math.random()*10,
+          vy: 2 + Math.random()*3
+        });
+      }
+
+      function update() {
+        if (keys["a"] || keys["ArrowLeft"]) player.x -= 5;
+        if (keys["d"] || keys["ArrowRight"]) player.x += 5;
+        player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
+
+        spawnTimer--;
+        if (spawnTimer <= 0) {
+          spawnMeteor();
+          spawnTimer = 20;
+        }
+
+        for (let m of meteors) {
+          m.y += m.vy;
+        }
+        for (let i = meteors.length-1; i >= 0; i--) {
+          const m = meteors[i];
+          if (m.y - m.r > canvas.height) {
+            meteors.splice(i, 1);
+            score++;
+            addXP(3);
+            continue;
+          }
+          if (player.x < m.x + m.r && player.x + player.w > m.x - m.r &&
+              player.y < m.y + m.r && player.y + player.h > m.y - m.r) {
+            score = 0;
+            meteors.length = 0;
+          }
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0af";
+        ctx.fillRect(player.x, player.y, player.w, player.h);
+        ctx.fillStyle = "#f44";
+        for (let m of meteors) {
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI*2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#fff";
+        ctx.fillText("Score: " + score, 10, 20);
+      }
+
+      function loop() {
+        update();
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ===== GAME 7: ORBIT SNAKE =====
+    function startSnake() {
+      hintEl.textContent = "WASD or Arrows to move";
+      const canvas = document.createElement("canvas");
+      canvas.width = 600;
+      canvas.height = 400;
+      const ctx = canvas.getContext("2d");
+      gameContainer.appendChild(canvas);
+
+      const grid = 20;
+      let snake = [{x: 10, y: 10}];
+      let dir = {x: 1, y: 0};
+      let food = {x: 15, y: 10};
+      let moveTimer = 0;
+
+      function placeFood() {
+        food.x = Math.floor(Math.random()*(canvas.width/grid));
+        food.y = Math.floor(Math.random()*(canvas.height/grid));
+      }
+
+      function updateDir() {
+        if (keys["ArrowUp"] || keys["w"]) dir = {x: 0, y: -1};
+        if (keys["ArrowDown"] || keys["s"]) dir = {x: 0, y: 1};
+        if (keys["ArrowLeft"] || keys["a"]) dir = {x: -1, y: 0};
+        if (keys["ArrowRight"] || keys["d"]) dir = {x: 1, y: 0};
+      }
+
+      function update() {
+        moveTimer++;
+        updateDir();
+        if (moveTimer < 8) return;
+        moveTimer = 0;
+
+        const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+        if (head.x < 0) head.x = canvas.width/grid - 1;
+        if (head.y < 0) head.y = canvas.height/grid - 1;
+        if (head.x >= canvas.width/grid) head.x = 0;
+        if (head.y >= canvas.height/grid) head.y = 0;
+
+        for (let s of snake) {
+          if (s.x === head.x && s.y === head.y) {
+            snake = [{x: 10, y: 10}];
+            return;
+          }
+        }
+
+        snake.unshift(head);
+        if (head.x === food.x && head.y === food.y) {
+          addXP(5);
+          placeFood();
+        } else {
+          snake.pop();
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0f0";
+        for (let s of snake) {
+          ctx.fillRect(s.x*grid, s.y*grid, grid-2, grid-2);
+        }
+        ctx.fillStyle = "#ff0";
+        ctx.fillRect(food.x*grid, food.y*grid, grid-2, grid-2);
+      }
+
+      function loop() {
+        update();
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ===== GAME 8: ASTRO FLAP =====
+    function startFlap() {
+      hintEl.textContent = "Space/W/Up to flap";
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 450;
+      const ctx = canvas.getContext("2d");
+      gameContainer.appendChild(canvas);
+
+      const bird = { x: 200, y: 200, vy: 0 };
+      const pipes = [];
+      let pipeTimer = 0;
+      let score = 0;
+
+      function spawnPipe() {
+        const gap = 120;
+        const topH = 50 + Math.random()*200;
+        pipes.push({ x: canvas.width, top: topH, bottom: topH + gap, w: 60 });
+      }
+
+      function update() {
+        if (keys[" "] || keys["w"] || keys["ArrowUp"]) {
+          bird.vy = -6;
+          keys[" "] = keys["w"] = keys["ArrowUp"] = false;
+        }
+        bird.vy += 0.4;
+        bird.y += bird.vy;
+
+        pipeTimer--;
+        if (pipeTimer <= 0) {
+          spawnPipe();
+          pipeTimer = 90;
+        }
+
+        for (let p of pipes) p.x -= 3;
+
+        for (let i = pipes.length-1; i >= 0; i--) {
+          const p = pipes[i];
+          if (p.x + p.w < 0) {
+            pipes.splice(i, 1);
+            score++;
+            addXP(4);
+            continue;
+          }
+          if (bird.x > p.x && bird.x < p.x + p.w &&
+             (bird.y < p.top || bird.y > p.bottom)) {
+            score = 0;
+            pipes.length = 0;
+            bird.y = 200;
+            bird.vy = 0;
+          }
+        }
+
+        if (bird.y > canvas.height || bird.y < 0) {
+          score = 0;
+          pipes.length = 0;
+          bird.y = 200;
+          bird.vy = 0;
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = "#001";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0af";
+        ctx.beginPath();
+        ctx.arc(bird.x, bird.y, 12, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = "#0f0";
+        for (let p of pipes) {
+          ctx.fillRect(p.x, 0, p.w, p.top);
+          ctx.fillRect(p.x, p.bottom, p.w, canvas.height - p.bottom);
+        }
+        ctx.fillStyle = "#fff";
+        ctx.fillText("Score: " + score, 10, 20);
+      }
+
+      function loop() {
+        update();
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ===== GAME 9: LASER GRID =====
+    function startLasers() {
+      hintEl.textContent = "WASD or Arrows to move";
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 450;
+      const ctx = canvas.getContext("2d");
+      gameContainer.appendChild(canvas);
+
+      const player = { x: 400, y: 225, r: 10 };
+      const lasers = [];
+      let timer = 0;
+      let score = 0;
+
+      function spawnLaser() {
+        const horizontal = Math.random() < 0.5;
+        if (horizontal) {
+          const y = Math.random()*canvas.height;
+          lasers.push({ horizontal: true, x1: 0, y1: y, x2: canvas.width, y2: y, t: 0 });
+        } else {
+          const x = Math.random()*canvas.width;
+          lasers.push({ horizontal: false, x1: x, y1: 0, x2: x, y2: canvas.height, t: 0 });
+        }
+      }
+
+      function update() {
+        if (keys["w"] || keys["ArrowUp"]) player.y -= 4;
+        if (keys["s"] || keys["ArrowDown"]) player.y += 4;
+        if (keys["a"] || keys["ArrowLeft"]) player.x -= 4;
+        if (keys["d"] || keys["ArrowRight"]) player.x += 4;
+        player.x = Math.max(0, Math.min(canvas.width, player.x));
+        player.y = Math.max(0, Math.min(canvas.height, player.y));
+
+        timer--;
+        if (timer <= 0) {
+          spawnLaser();
+          timer = 40;
+        }
+
+        for (let l of lasers) l.t++;
+
+        for (let i = lasers.length-1; i >= 0; i--) {
+          const l = lasers[i];
+          if (l.t > 60) {
+            lasers.splice(i, 1);
+            score++;
+            addXP(3);
+            continue;
+          }
+          if (l.horizontal) {
+            if (Math.abs(player.y - l.y1) < 5) {
+              score = 0;
+              lasers.length = 0;
+            }
+          } else {
+            if (Math.abs(player.x - l.x1) < 5) {
+              score = 0;
+              lasers.length = 0;
+            }
+          }
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0af";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
+        ctx.fill();
+        for (let l of lasers) {
+          const alpha = l.t < 30 ? l.t/30 : 1;
+          ctx.strokeStyle = "rgba(255,0,0,"+alpha+")";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(l.x1, l.y1);
+          ctx.lineTo(l.x2, l.y2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#fff";
+        ctx.fillText("Score: " + score, 10, 20);
+      }
+
+      function loop() {
+        update();
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ===== GAME 10: ORB COLLECTOR =====
+    function startOrbs() {
+      hintEl.textContent = "WASD or Arrows to move • Collect orbs before time runs out";
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 450;
+      const ctx = canvas.getContext("2d");
+      gameContainer.appendChild(canvas);
+
+      const player = { x: 400, y: 225, r: 10, speed: 3 };
+      const orbs = [];
+      let time = 600; // frames
+      let score = 0;
+
+      function spawnOrb() {
+        orbs.push({
+          x: 50 + Math.random()*(canvas.width-100),
+          y: 50 + Math.random()*(canvas.height-100),
+          r: 8
+        });
+      }
+      for (let i = 0; i < 5; i++) spawnOrb();
+
+      function update() {
+        if (keys["w"] || keys["ArrowUp"]) player.y -= player.speed;
+        if (keys["s"] || keys["ArrowDown"]) player.y += player.speed;
+        if (keys["a"] || keys["ArrowLeft"]) player.x -= player.speed;
+        if (keys["d"] || keys["ArrowRight"]) player.x += player.speed;
+        player.x = Math.max(0, Math.min(canvas.width, player.x));
+        player.y = Math.max(0, Math.min(canvas.height, player.y));
+
+        time--;
+        if (time <= 0) {
+          time = 600;
+          score = 0;
+          orbs.length = 0;
+          for (let i = 0; i < 5; i++) spawnOrb();
+        }
+
+        for (let i = orbs.length-1; i >= 0; i--) {
+          const o = orbs[i];
+          const dist = Math.hypot(o.x - player.x, o.y - player.y);
+          if (dist < o.r + player.r) {
+            orbs.splice(i, 1);
+            score++;
+            addXP(6);
+            spawnOrb();
+          }
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#0af";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = "#ff0";
+        for (let o of orbs) {
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, o.r, 0, Math.PI*2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "#fff";
+        ctx.fillText("Score: " + score, 10, 20);
+        ctx.fillText("Time: " + Math.floor(time/60), 10, 40);
+      }
+
+      function loop() {
+        update();
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
       loop();
     }
   </script>
