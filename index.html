@@ -1,1 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Galaxian Knight</title>
+  <style>
+    body {
+      margin: 0;
+      background: #050509;
+      color: #eee;
+      font-family: Arial, sans-serif;
+      overflow: hidden;
+    }
+    #game {
+      display: block;
+      margin: 0 auto;
+      background: #050510;
+      image-rendering: pixelated;
+      border: 2px solid #0af;
+      box-shadow: 0 0 20px #0af;
+    }
+    #ui {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      color: #fff;
+      font-size: 14px;
+      text-shadow: 0 0 4px #000;
+    }
+    .hp-bar {
+      width: 200px;
+      height: 12px;
+      border: 1px solid #fff;
+      margin-bottom: 6px;
+      background: #222;
+      position: relative;
+    }
+    .hp-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background: #0f0;
+    }
+    #bossName {
+      margin-top: 4px;
+      font-size: 13px;
+      color: #f55;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="960" height="540"></canvas>
 
+  <div id="ui">
+    <div>Galaxian Knight</div>
+    <div class="hp-bar">
+      <div id="playerHpFill" class="hp-fill"></div>
+    </div>
+    <div class="hp-bar">
+      <div id="bossHpFill" class="hp-fill" style="background:#f33;"></div>
+    </div>
+    <div id="bossName">Boss: Astral Warden</div>
+  </div>
+
+  <script>
+    // =========================
+    // CORE SETUP
+    // =========================
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+
+    const keys = {};
+    window.addEventListener("keydown", e => keys[e.key] = true);
+    window.addEventListener("keyup", e => keys[e.key] = false);
+
+    const playerHpFill = document.getElementById("playerHpFill");
+    const bossHpFill = document.getElementById("bossHpFill");
+
+    // =========================
+    // WORLD / CAMERA
+    // =========================
+    const world = {
+      gravity: 0.6,
+      friction: 0.85,
+      tileSize: 48,
+      tiles: [], // 2D array
+      width: 80,
+      height: 20
+    };
+
+    // Simple arena layout: ground + platforms
+    function generateArena() {
+      world.tiles = [];
+      for (let y = 0; y < world.height; y++) {
+        const row = [];
+        for (let x = 0; x < world.width; x++) {
+          if (y === world.height - 2) row.push(1); // ground
+          else if ((y === world.height - 6 && x > 10 && x < 20) ||
+                   (y === world.height - 9 && x > 30 && x < 40)) {
+            row.push(1); // platforms
+          } else row.push(0);
+        }
+        world.tiles.push(row);
+      }
+    }
+
+    const camera = {
+      x: 0,
+      y: 0,
+      lerp: 0.1,
+      update(target) {
+        const targetX = target.x - WIDTH / 2;
+        const targetY = target.y - HEIGHT / 2;
+        this.x += (targetX - this.x) * this.lerp;
+        this.y += (targetY - this.y) * this.lerp;
+      }
+    };
+
+    // =========================
+    // ENTITY BASE
+    // =========================
+    class Entity {
+      constructor(x, y, w, h) {
+        this.x = x;
+        this.y = y;
+        this.w = w;
+        this.h = h;
+        this.vx = 0;
+        this.vy = 0;
+        this.onGround = false;
+        this.facing = 1;
+        this.dead = false;
+      }
+
+      get hitbox() {
+        return { x: this.x, y: this.y, w: this.w, h: this.h };
+      }
+
+      applyPhysics() {
+        this.vy += world.gravity;
+        this.x += this.vx;
+        this.resolveCollisions(true);
+        this.y += this.vy;
+        this.resolveCollisions(false);
+      }
+
+      resolveCollisions(horizontal) {
+        const ts = world.tileSize;
+        const minX = Math.floor((this.x) / ts) - 1;
+        const maxX = Math.floor((this.x + this.w) / ts) + 1;
+        const minY = Math.floor((this.y) / ts) - 1;
+        const maxY = Math.floor((this.y + this.h) / ts) + 1;
+
+        this.onGround = false;
+
+        for (let ty = minY; ty <= maxY; ty++) {
+          for (let tx = minX; tx <= maxX; tx++) {
+            if (ty < 0 || ty >= world.height || tx < 0 || tx >= world.width) continue;
+            if (world.tiles[ty][tx] === 0) continue;
+
+            const tileRect = {
+              x: tx * ts,
+              y: ty * ts,
+              w: ts,
+              h: ts
+            };
+
+            if (rectIntersect(this.hitbox, tileRect)) {
+              if (horizontal) {
+                if (this.vx > 0) this.x = tileRect.x - this.w;
+                else if (this.vx < 0) this.x = tileRect.x + tileRect.w;
+                this.vx = 0;
+              } else {
+                if (this.vy > 0) {
+                  this.y = tileRect.y - this.h;
+                  this.onGround = true;
+                } else if (this.vy < 0) {
+                  this.y = tileRect.y + tileRect.h;
+                }
+                this.vy = 0;
+              }
+            }
+          }
+        }
+      }
+
+      draw(color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(this.x - camera.x, this.y - camera.y, this.w, this.h);
+      }
+    }
+
+    // =========================
+    // PLAYER
+    // =========================
+    class Player extends Entity {
+      constructor() {
+        super(200, 200, 32, 48);
+        this.speed = 3.2;
+        this.jumpForce = 12;
+        this.coyoteTime = 0;
+        this.coyoteMax = 8;
+        this.attackCooldown = 0;
+        this.attackDuration = 10;
+        this.attacking = false;
+        this.attackHitbox = null;
+        this.maxHp = 100;
+        this.hp = this.maxHp;
+        this.iframes = 0;
+      }
+
+      update() {
+        // Movement input
+        let input = 0;
+        if (keys["a"] || keys["ArrowLeft"]) input -= 1;
+        if (keys["d"] || keys["ArrowRight"]) input += 1;
+
+        this.vx = input * this.speed;
+        if (input !== 0) this.facing = input;
+
+        // Coyote time
+        if (this.onGround) this.coyoteTime = this.coyoteMax;
+        else this.coyoteTime--;
+
+        // Jump
+        if ((keys["w"] || keys["ArrowUp"] || keys[" "]) && this.coyoteTime > 0) {
+          this.vy = -this.jumpForce;
+          this.coyoteTime = 0;
+        }
+
+        // Attack
+        if (this.attackCooldown > 0) this.attackCooldown--;
+        if (this.iframes > 0) this.iframes--;
+
+        if ((keys["j"] || keys["k"]) && this.attackCooldown === 0) {
+          this.startAttack();
+        }
+
+        if (this.attacking) {
+          this.attackDuration--;
+          if (this.attackDuration <= 0) {
+            this.attacking = false;
+            this.attackHitbox = null;
+          }
+        }
+
+        this.applyPhysics();
+      }
+
+      startAttack() {
+        this.attacking = true;
+        this.attackDuration = 10;
+        this.attackCooldown = 25;
+
+        const range = 40;
+        this.attackHitbox = {
+          x: this.x + (this.facing > 0 ? this.w : -range),
+          y: this.y + 10,
+          w: range,
+          h: this.h - 20
+        };
+      }
+
+      takeDamage(amount) {
+        if (this.iframes > 0) return;
+        this.hp -= amount;
+        if (this.hp <= 0) {
+          this.hp = 0;
+          this.dead = true;
+        }
+        this.iframes = 40;
+      }
+
+      draw() {
+        // Body
+        ctx.fillStyle = this.iframes > 0 ? "#ffaaaa" : "#aaf";
+        ctx.fillRect(this.x - camera.x, this.y - camera.y, this.w, this.h);
+        // Head
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(this.x - camera.x + 6, this.y - camera.y - 10, 20, 12);
+        // Sword
+        if (this.attacking && this.attackHitbox) {
+          ctx.fillStyle = "#ff0";
+          const hb = this.attackHitbox;
+          ctx.fillRect(hb.x - camera.x, hb.y - camera.y, hb.w, hb.h);
+        }
+      }
+    }
+
+    // =========================
+    // BOSS: ASTRAL WARDEN
+    // =========================
+    class Boss extends Entity {
+      constructor() {
+        super(800, 200, 64, 96);
+        this.maxHp = 300;
+        this.hp = this.maxHp;
+        this.state = "idle"; // idle, dash, slam, enraged
+        this.stateTimer = 0;
+        this.attackCooldown = 60;
+        this.phase = 1;
+        this.projectiles = [];
+      }
+
+      update(player) {
+        if (this.hp <= this.maxHp * 0.5 && this.phase === 1) {
+          this.phase = 2;
+          this.state = "enraged";
+          this.stateTimer = 90;
+        }
+
+        if (this.stateTimer > 0) this.stateTimer--;
+        if (this.attackCooldown > 0) this.attackCooldown--;
+
+        switch (this.state) {
+          case "idle":
+            this.vx = 0;
+            if (this.attackCooldown <= 0) {
+              this.chooseAttack(player);
+            }
+            break;
+
+          case "dash":
+            this.vx = (player.x > this.x ? 1 : -1) * (this.phase === 1 ? 6 : 8);
+            if (this.stateTimer <= 0) {
+              this.state = "idle";
+              this.attackCooldown = 50;
+            }
+            break;
+
+          case "slam":
+            this.vx = 0;
+            if (this.stateTimer === 30) {
+              // shockwave projectiles
+              this.spawnShockwave();
+            }
+            if (this.stateTimer <= 0) {
+              this.state = "idle";
+              this.attackCooldown = 70;
+            }
+            break;
+
+          case "enraged":
+            this.vx = 0;
+            if (this.stateTimer <= 0) {
+              this.state = "idle";
+              this.attackCooldown = 30;
+            }
+            break;
+        }
+
+        this.applyPhysics();
+        this.updateProjectiles(player);
+      }
+
+      chooseAttack(player) {
+        const dist = Math.abs(player.x - this.x);
+        if (dist > 200) {
+          this.state = "dash";
+          this.stateTimer = 40;
+        } else {
+          this.state = "slam";
+          this.stateTimer = 50;
+        }
+      }
+
+      spawnShockwave() {
+        for (let dir of [-1, 1]) {
+          this.projectiles.push({
+            x: this.x + this.w / 2,
+            y: this.y + this.h - 10,
+            vx: dir * 5,
+            vy: -4,
+            w: 16,
+            h: 16,
+            life: 120
+          });
+        }
+      }
+
+      updateProjectiles(player) {
+        for (let p of this.projectiles) {
+          p.vy += 0.3;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life--;
+
+          if (rectIntersect(
+            { x: p.x, y: p.y, w: p.w, h: p.h },
+            player.hitbox
+          )) {
+            player.takeDamage(10);
+            p.life = 0;
+          }
+        }
+        this.projectiles = this.projectiles.filter(p => p.life > 0);
+      }
+
+      takeDamage(amount) {
+        this.hp -= amount;
+        if (this.hp <= 0) {
+          this.hp = 0;
+          this.dead = true;
+        }
+      }
+
+      draw() {
+        // Body
+        ctx.fillStyle = this.phase === 1 ? "#933" : "#f55";
+        ctx.fillRect(this.x - camera.x, this.y - camera.y, this.w, this.h);
+        // Head
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(this.x - camera.x + 10, this.y - camera.y - 16, 40, 16);
+        // Projectiles
+        ctx.fillStyle = "#f0f";
+        for (let p of this.projectiles) {
+          ctx.fillRect(p.x - camera.x, p.y - camera.y, p.w, p.h);
+        }
+      }
+    }
+
+    // =========================
+    // HELPERS
+    // =========================
+    function rectIntersect(a, b) {
+      return (
+        a.x < b.x + b.w &&
+        a.x + a.w > b.x &&
+        a.y < b.y + b.h &&
+        a.y + a.h > b.y
+      );
+    }
+
+    function drawWorld() {
+      const ts = world.tileSize;
+      ctx.fillStyle = "#050510";
+      ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+      for (let y = 0; y < world.height; y++) {
+        for (let x = 0; x < world.width; x++) {
+          if (world.tiles[y][x] === 1) {
+            const sx = x * ts - camera.x;
+            const sy = y * ts - camera.y;
+            if (sx + ts < 0 || sy + ts < 0 || sx > WIDTH || sy > HEIGHT) continue;
+            ctx.fillStyle = "#22263a";
+            ctx.fillRect(sx, sy, ts, ts);
+            ctx.fillStyle = "#2f3b5a";
+            ctx.fillRect(sx, sy, ts, 6);
+          }
+        }
+      }
+    }
+
+    function updateUI(player, boss) {
+      const pRatio = player.hp / player.maxHp;
+      const bRatio = boss.hp / boss.maxHp;
+      playerHpFill.style.width = (pRatio * 100) + "%";
+      bossHpFill.style.width = (bRatio * 100) + "%";
+    }
+
+    // =========================
+    // GAME LOOP
+    // =========================
+    const player = new Player();
+    const boss = new Boss();
+    generateArena();
+
+    function loop() {
+      // Update
+      player.update();
+      boss.update(player);
+      camera.update(player);
+
+      // Player attack vs boss
+      if (player.attacking && player.attackHitbox && !boss.dead) {
+        if (rectIntersect(player.attackHitbox, boss.hitbox)) {
+          boss.takeDamage(5);
+        }
+      }
+
+      // Boss contact damage
+      if (!boss.dead && rectIntersect(player.hitbox, boss.hitbox)) {
+        player.takeDamage(5);
+      }
+
+      // Draw
+      drawWorld();
+      boss.draw();
+      player.draw();
+      updateUI(player, boss);
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
