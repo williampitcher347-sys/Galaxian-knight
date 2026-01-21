@@ -131,7 +131,7 @@
   </div>
 
   <div id="main">
-    <div id="sidebar" id="gameList"></div>
+    <div id="sidebar"></div>
 
     <div id="gameContainer">
       <div id="gameTitleOverlay">Select a game from the left</div>
@@ -184,30 +184,26 @@
     window.addEventListener("keydown", e => keys[e.key] = true);
     window.addEventListener("keyup", e => keys[e.key] = false);
 
-    // Core game definitions (engines reused with different configs)
-    const games = [
+    const baseGames = [
       { id: "platformer_lvl1", title: "Starfall Platformer L1", type: "2D Platformer • Easy", engine: "platformer", config: { level: 1 } },
       { id: "platformer_lvl2", title: "Starfall Platformer L2", type: "2D Platformer • Medium", engine: "platformer", config: { level: 2 } },
       { id: "platformer_lvl3", title: "Starfall Platformer L3", type: "2D Platformer • Hard", engine: "platformer", config: { level: 3 } },
       { id: "platformer_lvl4", title: "Starfall Platformer L4", type: "2D Platformer • Vertical", engine: "platformer", config: { level: 4 } },
       { id: "platformer_lvl5", title: "Starfall Platformer L5", type: "2D Platformer • Long Run", engine: "platformer", config: { level: 5 } },
 
-      { id: "shooter_easy", title: "Nebula Assault Easy", type: "Top‑Down Shooter • Easy", engine: "shooter", config: { spawnRate: 50 } },
+      { id: "shooter_easy", title: "Nebula Assault Easy", type: "Top‑Down Shooter • Easy", engine: "shooter", config: { spawnRate: 55 } },
       { id: "shooter_normal", title: "Nebula Assault Normal", type: "Top‑Down Shooter • Normal", engine: "shooter", config: { spawnRate: 40 } },
       { id: "shooter_hard", title: "Nebula Assault Hard", type: "Top‑Down Shooter • Hard", engine: "shooter", config: { spawnRate: 30 } },
       { id: "shooter_insane", title: "Nebula Assault Insane", type: "Top‑Down Shooter • Insane", engine: "shooter", config: { spawnRate: 20 } },
 
       { id: "runner2d_easy", title: "Void Runner 2D Easy", type: "2D Runner • Easy", engine: "runner2d", config: { speed: 5 } },
       { id: "runner2d_normal", title: "Void Runner 2D Normal", type: "2D Runner • Normal", engine: "runner2d", config: { speed: 7 } },
-      { id: "runner2d_hard", title: "Void Runner 2D Hard", type: "2D Runner • Hard", engine: "runner2d", config: { speed: 9 } },
-
-      // Fill up to 50+ by cloning configs with different names
+      { id: "runner2d_hard", title: "Void Runner 2D Hard", type: "2D Runner • Hard", engine: "runner2d", config: { speed: 9 } }
     ];
 
-    // Auto-generate many more variants
     const extraGames = [];
     let counter = 1;
-    while (games.length + extraGames.length < 55) {
+    while (baseGames.length + extraGames.length < 55) {
       extraGames.push(
         { id: "platformer_challenge_" + counter, title: "Starfall Challenge " + counter, type: "2D Platformer • Challenge", engine: "platformer", config: { level: (counter % 5) + 1 } },
         { id: "shooter_arena_" + counter, title: "Nebula Arena " + counter, type: "Shooter • Arena", engine: "shooter", config: { spawnRate: 35 - (counter % 10) } },
@@ -216,7 +212,7 @@
       counter++;
     }
 
-    const allGames = games.concat(extraGames.slice(0, Math.max(0, 55 - games.length)));
+    const allGames = baseGames.concat(extraGames.slice(0, Math.max(0, 55 - baseGames.length)));
 
     function buildSidebar() {
       sidebar.innerHTML = "";
@@ -251,7 +247,7 @@
     }
 
     // =========================
-    // GAME 1: STARFALL PLATFORMER (MULTI-LEVEL, FIXED JUMPS)
+    // GAME 1: STARFALL PLATFORMER
     // =========================
     function startPlatformer(config) {
       const levelNum = config.level || 1;
@@ -278,9 +274,8 @@
           const row = [];
           for (let x = 0; x < world.width; x++) {
             let tile = 0;
-            if (y === world.height - 2) tile = 1; // ground
+            if (y === world.height - 2) tile = 1;
 
-            // Platforms tuned so jumps are reachable
             if (level === 1) {
               if (y === world.height - 5 && x % 6 === 0) tile = 1;
             } else if (level === 2) {
@@ -350,7 +345,7 @@
         player.vy += world.gravity;
 
         if ((keys[" "] || keys["w"] || keys["ArrowUp"]) && player.onGround) {
-          player.vy = -12; // higher jump
+          player.vy = -12;
         }
 
         player.x += player.vx;
@@ -418,7 +413,6 @@
         const allTaken = coins.every(c => c.taken);
         if (allTaken) {
           addXP(50);
-          // simple "loop" of level
           spawnCoins();
         }
       }
@@ -468,7 +462,7 @@
     }
 
     // =========================
-    // GAME 2: NEBULA ASSAULT (TOP-DOWN SHOOTER)
+    // GAME 2: NEBULA ASSAULT
     // =========================
     function startShooter(config) {
       const spawnRate = config.spawnRate || 40;
@@ -622,12 +616,12 @@
     }
 
     // =========================
-    // GAME 3: VOID RUNNER 2D (SIDE-SCROLLING)
+    // GAME 3: VOID RUNNER 2D
     // =========================
     function startRunner2D(config) {
       const speed = config.speed || 7;
       gameTitleOverlay.textContent = "Void Runner 2D";
-      hint.textContent = "A/D or Arrows to move between lanes";
+      hint.textContent = "W/S or Up/Down to change lanes";
 
       const canvas = document.createElement("canvas");
       canvas.width = 800;
@@ -683,7 +677,8 @@
           }
           const py = lanesY[player.lane];
           const px = player.x;
-          if (px < o.x + o.w && px + 30 > o.x && py < lanesY[o.laneIndex] + o.h && py + 30 > lanesY[o.laneIndex]) {
+          const oy = lanesY[o.laneIndex];
+          if (px < o.x + o.w && px + 30 > o.x && py < oy + o.h && py + 30 > oy) {
             addXP(15);
             obstacles.splice(i, 1);
           }
