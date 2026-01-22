@@ -2,138 +2,461 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Galaxia Arcade</title>
+  <title>BlockVerse Nexus Hub</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: #05060a;
-      color: #fff;
       font-family: Arial, sans-serif;
-      overflow: hidden;
+      background: radial-gradient(circle at top, #1a2340, #05060a);
+      color: #fff;
+      height: 100vh;
       display: flex;
       flex-direction: column;
-      height: 100vh;
+      overflow: hidden;
     }
+
+    /* --- Animated sci-fi background --- */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -50px;
+      background:
+        radial-gradient(circle at 10% 20%, rgba(0,170,255,0.18) 0, transparent 50%),
+        radial-gradient(circle at 80% 10%, rgba(127,93,255,0.18) 0, transparent 50%),
+        radial-gradient(circle at 50% 80%, rgba(0,255,170,0.12) 0, transparent 55%);
+      opacity: 0.9;
+      z-index: -2;
+      animation: driftGlow 18s linear infinite alternate;
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(circle, rgba(255,255,255,0.12) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.15;
+      z-index: -1;
+      animation: starfieldDrift 40s linear infinite;
+    }
+    @keyframes driftGlow {
+      0% { transform: translate3d(0,0,0); }
+      100% { transform: translate3d(40px,-30px,0); }
+    }
+    @keyframes starfieldDrift {
+      0% { transform: translate3d(0,0,0); }
+      100% { transform: translate3d(-80px,40px,0); }
+    }
+
     #topBar {
-      height: 50px;
-      background: #0a0a12;
+      height: 60px;
+      background: rgba(5, 6, 15, 0.96);
       border-bottom: 2px solid #0af;
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 20px;
-      font-size: 14px;
+      box-shadow: 0 0 18px rgba(0,170,255,0.4);
+      backdrop-filter: blur(10px);
+    }
+    #logo {
+      font-weight: 900;
+      letter-spacing: 3px;
+      font-size: 18px;
+      color: #0af;
+      text-shadow: 0 0 12px #0af;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #logo span {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #7fd0ff;
+      opacity: 0.8;
+    }
+    #profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+    #avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: conic-gradient(from 120deg, #0af, #7f5dff, #0f0, #0af);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 16px;
+      box-shadow: 0 0 12px rgba(0,255,255,0.7);
+      position: relative;
+      overflow: hidden;
+    }
+    #avatar::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 8px;
+      background: radial-gradient(circle at 30% 20%, #0af, #05060a);
+      opacity: 0.9;
+    }
+    #avatar span {
+      position: relative;
+      z-index: 1;
     }
     #xpBar {
-      width: 200px;
-      height: 10px;
+      width: 170px;
+      height: 8px;
       background: #111;
-      border: 1px solid #0af;
-      border-radius: 4px;
+      border-radius: 999px;
       overflow: hidden;
-      display: inline-block;
-      margin-left: 10px;
+      border: 1px solid #0af;
+      box-shadow: 0 0 10px rgba(0,170,255,0.4);
     }
     #xpFill {
       height: 100%;
       width: 0%;
       background: linear-gradient(90deg, #0af, #0f0);
+      box-shadow: 0 0 12px rgba(0,255,170,0.7);
+      transition: width 0.2s ease-out;
     }
+    #rankTag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid #7f5dff;
+      color: #c9b7ff;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      background: rgba(127,93,255,0.15);
+    }
+
     #main {
       flex: 1;
       display: flex;
+      min-height: 0;
     }
+
+    /* --- Sidebar --- */
     #sidebar {
       width: 280px;
-      background: #0a0a12;
+      background: rgba(5, 6, 15, 0.96);
       border-right: 2px solid #0af;
-      padding: 15px;
+      padding: 12px;
       overflow-y: auto;
-      box-sizing: border-box;
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
-    .game-card {
-      background: #111522;
+    #sidebar h2 {
+      margin: 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #7fd0ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #sidebar h2 span {
+      font-size: 10px;
+      opacity: 0.7;
+    }
+
+    /* Hub search + home row */
+    #hubControls {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    #searchInput {
+      flex: 1;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid #1b2a4a;
+      background: rgba(3,4,12,0.9);
+      color: #bfe7ff;
+      font-size: 12px;
+      outline: none;
+    }
+    #searchInput::placeholder {
+      color: #5f7a9f;
+    }
+    .hub-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
       border: 1px solid #0af;
-      border-radius: 8px;
-      padding: 10px;
+      background: radial-gradient(circle at top, rgba(0,170,255,0.4), rgba(3,4,12,0.9));
+      color: #bfe7ff;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .hub-btn:hover {
+      box-shadow: 0 0 10px rgba(0,170,255,0.7);
+    }
+
+    .game-card {
+      background: radial-gradient(circle at top left, rgba(0,170,255,0.25), #111522);
+      border-radius: 10px;
+      padding: 8px 10px;
       margin-bottom: 10px;
+      border: 1px solid #1b2a4a;
       cursor: pointer;
       transition: 0.15s;
+      font-size: 13px;
+      position: relative;
+      overflow: hidden;
+    }
+    .game-card::before {
+      content: "";
+      position: absolute;
+      inset: -40px;
+      background: conic-gradient(from 180deg, transparent, rgba(0,170,255,0.3), transparent);
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+    }
+    .game-card:hover::before {
+      opacity: 1;
     }
     .game-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 0 10px #0af;
+      border-color: #0af;
+      box-shadow: 0 0 14px rgba(0,170,255,0.6);
+      transform: translateY(-1px);
     }
     .game-title {
       font-weight: bold;
-      margin-bottom: 4px;
       color: #0af;
+      margin-bottom: 2px;
+      text-shadow: 0 0 6px rgba(0,170,255,0.7);
     }
-    .game-type {
+    .game-meta {
       font-size: 11px;
       opacity: 0.7;
     }
-    #gameContainer {
+    .tag-row {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .tag {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(127,208,255,0.6);
+      color: #bfe7ff;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      background: rgba(0,170,255,0.12);
+    }
+    .tag.difficulty {
+      border-color: rgba(255,196,0,0.7);
+      color: #ffe9a3;
+      background: rgba(255,196,0,0.12);
+    }
+
+    /* --- Main content --- */
+    #content {
       flex: 1;
-      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px;
+      gap: 8px;
+      min-width: 0;
+    }
+    #headerRow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+    }
+    #gameTitle {
+      font-size: 18px;
+      font-weight: bold;
+      text-shadow: 0 0 8px #000;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    #gameSubtitle {
+      font-size: 11px;
+      opacity: 0.7;
+      color: #bfe7ff;
+    }
+    #modeTabs {
+      display: flex;
+      gap: 6px;
+    }
+    .tab {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #1b2a4a;
+      cursor: pointer;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      opacity: 0.8;
+      background: rgba(3, 4, 12, 0.9);
+    }
+    .tab.active {
+      border-color: #0af;
+      background: radial-gradient(circle at top, rgba(0,170,255,0.4), rgba(3,4,12,0.9));
+      opacity: 1;
+      box-shadow: 0 0 10px rgba(0,170,255,0.6);
+    }
+
+    #gameArea {
+      flex: 1;
+      background: rgba(3, 4, 12, 0.96);
+      border-radius: 12px;
+      border: 1px solid #1b2a4a;
       display: flex;
       align-items: center;
       justify-content: center;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+      box-shadow: 0 0 20px rgba(0,170,255,0.35);
     }
     canvas {
+      border-radius: 10px;
       border: 2px solid #0af;
       background: #000;
-      box-shadow: 0 0 20px #0af;
-    }
-    #titleOverlay {
-      position: absolute;
-      top: 10px;
-      font-size: 20px;
-      font-weight: bold;
-      text-shadow: 0 0 6px #000;
+      box-shadow: 0 0 20px rgba(0,170,255,0.5);
     }
     #hint {
       position: absolute;
-      bottom: 10px;
-      font-size: 12px;
+      bottom: 8px;
+      left: 12px;
+      font-size: 11px;
       opacity: 0.8;
+      color: #bfe7ff;
+    }
+    #emptyState {
+      text-align: center;
+      opacity: 0.85;
+      font-size: 14px;
+    }
+    #emptyState h3 {
+      margin-bottom: 6px;
+      font-size: 18px;
+    }
+    #emptyState p {
+      margin: 2px 0;
+    }
+
+    #headerChips {
+      display: flex;
+      gap: 6px;
+      font-size: 10px;
+    }
+    .chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #1b2a4a;
+      background: rgba(10, 15, 30, 0.9);
+      color: #bfe7ff;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
     }
   </style>
 </head>
 <body>
   <div id="topBar">
-    <span>Galaxia Arcade</span>
-    <span>
-      Level: <span id="level">1</span>
+    <div id="logo">
+      BLOCKVERSE
+      <span>Nexus Hub</span>
+    </div>
+    <div id="profile">
+      <div id="avatar"><span>W</span></div>
+      <div>
+        <div id="playerName">Guest_001</div>
+        <div style="font-size:11px;opacity:0.7;">
+          Level <span id="level">1</span> • <span id="xpText">0 / 100 XP</span>
+        </div>
+      </div>
+      <div id="rankTag">Rookie Pilot</div>
       <div id="xpBar"><div id="xpFill"></div></div>
-      <span id="xpText">0 / 100 XP</span>
-    </span>
+      <div style="font-size:11px;opacity:0.8;">Credits: <span id="credits">10</span></div>
+    </div>
   </div>
 
   <div id="main">
-    <div id="sidebar"></div>
-    <div id="gameContainer">
-      <div id="titleOverlay">Select a game</div>
-      <div id="hint"></div>
+    <div id="sidebar">
+      <h2>Experiences <span>Nexus Online</span></h2>
+
+      <!-- HUB SEARCH + HOME -->
+      <div id="hubControls">
+        <input id="searchInput" type="text" placeholder="Search experiences..." />
+        <button class="hub-btn" id="searchBtn">Search</button>
+        <button class="hub-btn" id="homeBtn">Home</button>
+      </div>
+
+      <div id="gameList"></div>
+    </div>
+    <div id="content">
+      <div id="headerRow">
+        <div id="gameTitle">
+          <span>Welcome to BlockVerse Nexus</span>
+          <span id="gameSubtitle">Use the search to find games, or pick one from the list.</span>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <div id="headerChips">
+            <div class="chip" id="chipGenre">—</div>
+            <div class="chip" id="chipPlayers">—</div>
+          </div>
+          <div id="modeTabs">
+            <div class="tab active" data-mode="play">Play</div>
+            <div class="tab" data-mode="edit">Edit</div>
+          </div>
+        </div>
+      </div>
+      <div id="gameArea">
+        <div id="emptyState">
+          <h3>Nexus Hub</h3>
+          <p>Search or select an experience to jump into a shard.</p>
+          <p style="font-size:12px;opacity:0.7;">This is your sci‑fi Roblox‑style mini platform.</p>
+        </div>
+        <div id="hint"></div>
+      </div>
     </div>
   </div>
 
   <script>
-    // ===== GLOBAL XP / LEVEL =====
+    // ===== GLOBAL PLAYER PROGRESSION =====
     let level = 1;
     let xp = 0;
     let xpToNext = 100;
+    let credits = 10; // start with 10 credits
 
     const levelEl = document.getElementById("level");
     const xpFill = document.getElementById("xpFill");
     const xpText = document.getElementById("xpText");
+    const creditsEl = document.getElementById("credits");
+    const rankTagEl = document.getElementById("rankTag");
+
+    function updateRank() {
+      if (level < 3) rankTagEl.textContent = "Rookie Pilot";
+      else if (level < 6) rankTagEl.textContent = "Sector Ranger";
+      else if (level < 10) rankTagEl.textContent = "Nexus Guardian";
+      else rankTagEl.textContent = "Cluster Legend";
+    }
 
     function addXP(amount) {
       xp += amount;
+      credits += Math.floor(amount / 2);
       while (xp >= xpToNext) {
         xp -= xpToNext;
         level++;
-        xpToNext = Math.floor(xpToNext * 1.3);
+        xpToNext = Math.floor(xpToNext * 1.35);
       }
       updateXPUI();
     }
@@ -142,129 +465,301 @@
       levelEl.textContent = level;
       xpFill.style.width = (xp / xpToNext * 100) + "%";
       xpText.textContent = xp + " / " + xpToNext + " XP";
+      creditsEl.textContent = credits;
+      updateRank();
     }
     updateXPUI();
 
-    // ===== HUB / GAME REGISTRY =====
-    const sidebar = document.getElementById("sidebar");
-    const gameContainer = document.getElementById("gameContainer");
-    const titleOverlay = document.getElementById("titleOverlay");
-    const hintEl = document.getElementById("hint");
-
-    let currentLoop = null;
+    // ===== INPUT STATE =====
     let keys = {};
     window.addEventListener("keydown", e => keys[e.key] = true);
     window.addEventListener("keyup", e => keys[e.key] = false);
 
-    const games = [
-      { id: "starfall",   title: "Starfall Platformer", type: "2D Platformer",      start: startStarfall },
-      { id: "nebula",     title: "Nebula Assault",      type: "Top‑Down Shooter",   start: startNebula },
-      { id: "voidrunner", title: "Void Runner 2D",      type: "Lane Runner",        start: startVoidRunner },
-      { id: "breaker",    title: "Quantum Breaker",     type: "Brick Breaker",      start: startBreaker },
-      { id: "pong",       title: "Galaxia Pong",        type: "Pong vs AI",         start: startPong },
-      { id: "meteor",     title: "Meteor Dodge",        type: "Falling Survival",   start: startMeteor },
-      { id: "snake",      title: "Orbit Snake",         type: "Snake",              start: startSnake },
-      { id: "flap",       title: "Astro Flap",          type: "Flappy‑like",        start: startFlap },
-      { id: "lasers",     title: "Laser Grid",          type: "Avoid Lasers",       start: startLasers },
-      { id: "orbs",       title: "Orb Collector",       type: "Timed Collect",      start: startOrbs }
+    // ===== PLATFORM: EXPERIENCE REGISTRY =====
+    const gameListEl = document.getElementById("gameList");
+    const gameTitleEl = document.getElementById("gameTitle").firstElementChild;
+    const gameSubtitleEl = document.getElementById("gameSubtitle");
+    const chipGenreEl = document.getElementById("chipGenre");
+    const chipPlayersEl = document.getElementById("chipPlayers");
+    const gameArea = document.getElementById("gameArea");
+    const hintEl = document.getElementById("hint");
+    const tabs = document.querySelectorAll(".tab");
+
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const homeBtn = document.getElementById("homeBtn");
+
+    let currentLoop = null;
+    let currentMode = "play";
+    let currentExperience = null;
+
+    const experiences = [
+      {
+        id: "blockworld",
+        title: "BlockWorld Plaza",
+        subtitle: "A shared plaza shard with editable platforms.",
+        genre: "Sandbox Platformer",
+        players: "1–4 (local feel)",
+        difficulty: "Easy",
+        tags: ["Sandbox", "Editable", "Shared"],
+        startPlay: startBlockWorldPlay,
+        startEdit: startBlockWorldEdit
+      },
+      {
+        id: "obby",
+        title: "Sky Obby Trial",
+        subtitle: "Leap across floating platforms in the upper atmosphere.",
+        genre: "Obby / Parkour",
+        players: "Single‑player",
+        difficulty: "Medium",
+        tags: ["Parkour", "Precision"],
+        startPlay: startObbyPlay,
+        startEdit: null
+      },
+      {
+        id: "arena",
+        title: "Laser Arena Bots",
+        subtitle: "Fight off waves of drones in a holo‑arena.",
+        genre: "Top‑Down Shooter",
+        players: "Single‑player vs bots",
+        difficulty: "Medium",
+        tags: ["Shooter", "Arena"],
+        startPlay: startArenaPlay,
+        startEdit: null
+      },
+      {
+        id: "drift",
+        title: "Nebula Drift Circuit",
+        subtitle: "Pilot a hovercraft around a neon nebula track.",
+        genre: "Top‑Down Racer",
+        players: "Single‑player time trial",
+        difficulty: "Easy",
+        tags: ["Racing", "Time Trial"],
+        startPlay: startDriftPlay,
+        startEdit: null
+      },
+      {
+        id: "coredef",
+        title: "Core Reactor Defense",
+        subtitle: "Defend the Nexus core from incoming drones.",
+        genre: "Defense / Survival",
+        players: "Single‑player",
+        difficulty: "Hard",
+        tags: ["Defense", "Survival"],
+        startPlay: startCoreDefensePlay,
+        startEdit: null
+      },
+      {
+        id: "asteroid",
+        title: "Asteroid Run",
+        subtitle: "Dodge incoming asteroids in a side‑scrolling corridor.",
+        genre: "Side‑Scroller Dodge",
+        players: "Single‑player",
+        difficulty: "Medium",
+        tags: ["Reflex", "Endless"],
+        startPlay: startAsteroidRunPlay,
+        startEdit: null
+      },
+      {
+        id: "quantumgrid",
+        title: "Quantum Flip Grid",
+        subtitle: "Flip tiles to stabilize the quantum pattern.",
+        genre: "Logic / Puzzle",
+        players: "Single‑player",
+        difficulty: "Easy",
+        tags: ["Puzzle", "Grid"],
+        startPlay: startQuantumGridPlay,
+        startEdit: null
+      },
+      {
+        id: "pulse",
+        title: "Pulse Rhythm Line",
+        subtitle: "Tap in time as the pulse crosses the hit zone.",
+        genre: "Rhythm / Timing",
+        players: "Single‑player",
+        difficulty: "Medium",
+        tags: ["Rhythm", "Timing"],
+        startPlay: startPulsePlay,
+        startEdit: null
+      }
     ];
 
-    function buildSidebar() {
-      sidebar.innerHTML = "";
-      games.forEach(g => {
+    let filteredExperiences = experiences.slice();
+
+    function buildGameList() {
+      gameListEl.innerHTML = "";
+      filteredExperiences.forEach(exp => {
         const card = document.createElement("div");
         card.className = "game-card";
         card.innerHTML = `
-          <div class="game-title">${g.title}</div>
-          <div class="game-type">${g.type}</div>
+          <div class="game-title">${exp.title}</div>
+          <div class="game-meta">${exp.genre}</div>
+          <div class="game-meta">Players: ${exp.players}</div>
+          <div class="tag-row">
+            <span class="tag difficulty">${exp.difficulty}</span>
+            ${exp.tags.map(t => `<span class="tag">${t}</span>`).join("")}
+          </div>
         `;
-        card.onclick = () => loadGame(g);
-        sidebar.appendChild(card);
+        card.onclick = () => loadExperience(exp);
+        gameListEl.appendChild(card);
       });
+      if (filteredExperiences.length === 0) {
+        const msg = document.createElement("div");
+        msg.style.fontSize = "12px";
+        msg.style.opacity = "0.7";
+        msg.textContent = "No experiences match your search.";
+        gameListEl.appendChild(msg);
+      }
     }
-    buildSidebar();
+    buildGameList();
 
-    function clearGame() {
+    // Search engine: filter experiences by title/genre/tags
+    function applySearch() {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) {
+        filteredExperiences = experiences.slice();
+      } else {
+        filteredExperiences = experiences.filter(exp => {
+          const haystack = [
+            exp.title,
+            exp.genre,
+            exp.players,
+            exp.difficulty,
+            ...(exp.tags || [])
+          ].join(" ").toLowerCase();
+          return haystack.includes(q);
+        });
+      }
+      buildGameList();
+    }
+
+    searchBtn.addEventListener("click", applySearch);
+    searchInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") applySearch();
+    });
+
+    // Home button: reset to hub view
+    homeBtn.addEventListener("click", () => {
+      currentExperience = null;
+      clearGameAreaToHub();
+      chipGenreEl.textContent = "—";
+      chipPlayersEl.textContent = "—";
+      gameTitleEl.textContent = "Welcome to BlockVerse Nexus";
+      gameSubtitleEl.textContent = "Use the search to find games, or pick one from the list.";
+    });
+
+    tabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        tabs.forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        currentMode = tab.dataset.mode;
+        if (currentExperience) loadExperience(currentExperience);
+      });
+    });
+
+    function clearGameArea() {
       if (currentLoop) cancelAnimationFrame(currentLoop);
       currentLoop = null;
-      gameContainer.innerHTML = "";
-      gameContainer.appendChild(titleOverlay);
-      gameContainer.appendChild(hintEl);
+      while (gameArea.firstChild) {
+        gameArea.removeChild(gameArea.firstChild);
+      }
+      gameArea.appendChild(hintEl);
     }
 
-    function loadGame(game) {
-      clearGame();
-      titleOverlay.textContent = game.title;
-      game.start();
+    function clearGameAreaToHub() {
+      clearGameArea();
+      const hub = document.createElement("div");
+      hub.id = "emptyState";
+      hub.innerHTML = `
+        <h3>Nexus Hub</h3>
+        <p>Search or select an experience to jump into a shard.</p>
+        <p style="font-size:12px;opacity:0.7;">This is your sci‑fi Roblox‑style mini platform.</p>
+      `;
+      gameArea.insertBefore(hub, hintEl);
+      hintEl.textContent = "";
     }
 
-    // ===== GAME 1: STARFALL PLATFORMER =====
-    function startStarfall() {
-      hintEl.textContent = "A/D or Arrows to move • Space/W/Up to jump";
-      const canvas = document.createElement("canvas");
-      canvas.width = 800;
-      canvas.height = 450;
-      const ctx = canvas.getContext("2d");
-      gameContainer.appendChild(canvas);
+    function loadExperience(exp) {
+      currentExperience = exp;
+      clearGameArea();
+      gameTitleEl.textContent = exp.title;
+      gameSubtitleEl.textContent = exp.subtitle;
+      chipGenreEl.textContent = exp.genre;
+      chipPlayersEl.textContent = exp.players;
 
-      const world = {
-        gravity: 0.7,
-        tileSize: 40,
-        width: 40,
-        height: 14,
-        tiles: []
-      };
+      if (currentMode === "edit" && exp.startEdit) {
+        exp.startEdit();
+      } else if (currentMode === "edit" && !exp.startEdit) {
+        const msg = document.createElement("div");
+        msg.id = "emptyState";
+        msg.innerHTML = "<h3>No editor for this experience</h3><p>Switch to Play mode to jump in.</p>";
+        gameArea.appendChild(msg);
+      } else {
+        exp.startPlay();
+      }
+    }
 
-      function genLevel() {
-        world.tiles = [];
-        for (let y = 0; y < world.height; y++) {
-          const row = [];
-          for (let x = 0; x < world.width; x++) {
-            let t = 0;
-            if (y === world.height - 2) t = 1;
-            if (y === world.height - 5 && x % 5 === 0) t = 1;
-            if (y === world.height - 8 && x % 7 === 3) t = 1;
-            row.push(t);
-          }
-          world.tiles.push(row);
+    // ===== EXPERIENCE 1: BLOCKWORLD PLAZA =====
+    const BW_COLS = 32;
+    const BW_ROWS = 18;
+    const BW_TILE_SIZE = 32;
+    let blockWorldData = null;
+
+    function getDefaultBlockWorld() {
+      const grid = [];
+      for (let y = 0; y < BW_ROWS; y++) {
+        const row = [];
+        for (let x = 0; x < BW_COLS; x++) {
+          if (y === BW_ROWS - 2) row.push(1);
+          else if (y === BW_ROWS - 5 && x % 4 === 0) row.push(1);
+          else row.push(0);
         }
+        grid.push(row);
       }
-      genLevel();
+      return grid;
+    }
 
-      const player = { x: 80, y: 200, w: 28, h: 40, vx: 0, vy: 0, onGround: false };
-      const coins = [];
-      for (let i = 0; i < 20; i++) {
-        coins.push({ x: 200 + i * 80, y: 200 - (i % 3) * 60, r: 10, taken: false });
+    function loadBlockWorldFromStorage() {
+      try {
+        const raw = localStorage.getItem("blockverse_blockworld");
+        if (!raw) return getDefaultBlockWorld();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return getDefaultBlockWorld();
+        return parsed;
+      } catch {
+        return getDefaultBlockWorld();
       }
-      const camera = { x: 0 };
+    }
+
+    function saveBlockWorldToStorage(grid) {
+      try {
+        localStorage.setItem("blockverse_blockworld", JSON.stringify(grid));
+      } catch {}
+    }
+
+    function startBlockWorldPlay() {
+      hintEl.textContent = "A/D or Arrows to move • Space/W/Up to jump • Reach the right side";
+      const canvas = document.createElement("canvas");
+      canvas.width = BW_COLS * BW_TILE_SIZE;
+      canvas.height = BW_ROWS * BW_TILE_SIZE;
+      const ctx = canvas.getContext("2d");
+      gameArea.appendChild(canvas);
+
+      blockWorldData = loadBlockWorldFromStorage();
+
+      const player = { x: 40, y: 40, w: 24, h: 32, vx: 0, vy: 0, onGround: false };
+      const gravity = 0.7;
+      const moveSpeed = 3.2;
+      const jumpPower = 11;
+      let reachedEnd = false;
 
       function rectIntersect(a, b) {
         return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
       }
 
-      function updatePlayer() {
-        let input = 0;
-        if (keys["a"] || keys["ArrowLeft"]) input -= 1;
-        if (keys["d"] || keys["ArrowRight"]) input += 1;
-        player.vx = input * 3.2;
-        player.vy += world.gravity;
-
-        if ((keys[" "] || keys["w"] || keys["ArrowUp"]) && player.onGround) {
-          player.vy = -12;
-        }
-
-        player.x += player.vx;
-        resolveCollisions(true);
-        player.y += player.vy;
-        resolveCollisions(false);
-
-        camera.x = player.x - canvas.width / 2;
-        if (camera.x < 0) camera.x = 0;
-      }
-
       function resolveCollisions(horizontal) {
-        const ts = world.tileSize;
         player.onGround = false;
+        const ts = BW_TILE_SIZE;
         const minX = Math.floor(player.x / ts) - 1;
         const maxX = Math.floor((player.x + player.w) / ts) + 1;
         const minY = Math.floor(player.y / ts) - 1;
@@ -272,8 +767,8 @@
 
         for (let y = minY; y <= maxY; y++) {
           for (let x = minX; x <= maxX; x++) {
-            if (y < 0 || y >= world.height || x < 0 || x >= world.width) continue;
-            if (world.tiles[y][x] === 0) continue;
+            if (y < 0 || y >= BW_ROWS || x < 0 || x >= BW_COLS) continue;
+            if (blockWorldData[y][x] === 0) continue;
             const tileRect = { x: x * ts, y: y * ts, w: ts, h: ts };
             const pRect = { x: player.x, y: player.y, w: player.w, h: player.h };
             if (rectIntersect(pRect, tileRect)) {
@@ -295,70 +790,258 @@
         }
       }
 
-      function updateCoins() {
-        for (let c of coins) {
-          if (c.taken) continue;
-          const dx = c.x - player.x;
-          const dy = c.y - player.y;
-          if (Math.sqrt(dx*dx + dy*dy) < 30) {
-            c.taken = true;
-            addXP(10);
-          }
+      function update() {
+        let input = 0;
+        if (keys["a"] || keys["ArrowLeft"]) input -= 1;
+        if (keys["d"] || keys["ArrowRight"]) input += 1;
+        player.vx = input * moveSpeed;
+        player.vy += gravity;
+
+        if ((keys[" "] || keys["w"] || keys["ArrowUp"]) && player.onGround) {
+          player.vy = -jumpPower;
+        }
+
+        player.x += player.vx;
+        resolveCollisions(true);
+        player.y += player.vy;
+        resolveCollisions(false);
+
+        if (player.x + player.w > canvas.width - 10 && !reachedEnd) {
+          reachedEnd = true;
+          addXP(50);
         }
       }
 
       function draw() {
-        ctx.fillStyle = "#050510";
+        ctx.fillStyle = "#05060f";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const ts = world.tileSize;
-        for (let y = 0; y < world.height; y++) {
-          for (let x = 0; x < world.width; x++) {
-            if (world.tiles[y][x] === 1) {
-              const sx = x * ts - camera.x;
-              const sy = y * ts;
-              if (sx + ts < 0 || sx > canvas.width) continue;
+
+        for (let y = 0; y < BW_ROWS; y++) {
+          for (let x = 0; x < BW_COLS; x++) {
+            if (blockWorldData[y][x] === 1) {
+              const sx = x * BW_TILE_SIZE;
+              const sy = y * BW_TILE_SIZE;
               ctx.fillStyle = "#1f2438";
-              ctx.fillRect(sx, sy, ts, ts);
+              ctx.fillRect(sx, sy, BW_TILE_SIZE, BW_TILE_SIZE);
               ctx.fillStyle = "#2f3b5a";
-              ctx.fillRect(sx, sy, ts, 6);
+              ctx.fillRect(sx, sy, BW_TILE_SIZE, 6);
             }
           }
         }
-        for (let c of coins) {
-          if (c.taken) continue;
-          const sx = c.x - camera.x;
-          const sy = c.y;
-          ctx.fillStyle = "#ff0";
-          ctx.beginPath();
-          ctx.arc(sx, sy, c.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
+
         ctx.fillStyle = "#0af";
-        ctx.fillRect(player.x - camera.x, player.y, player.w, player.h);
+        ctx.fillRect(player.x, player.y, player.w, player.h);
+
+        if (reachedEnd) {
+          ctx.fillStyle = "rgba(0,0,0,0.6)";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#0f0";
+          ctx.font = "20px Arial";
+          ctx.fillText("You reached the end! +50 XP", 40, 60);
+        }
       }
 
       function loop() {
-        updatePlayer();
-        updateCoins();
+        update();
         draw();
         currentLoop = requestAnimationFrame(loop);
       }
       loop();
     }
 
-    // ===== GAME 2: NEBULA ASSAULT =====
-    function startNebula() {
+    function startBlockWorldEdit() {
+      hintEl.textContent = "Left click: toggle block • Right click: erase • Changes auto‑save";
+      const canvas = document.createElement("canvas");
+      canvas.width = BW_COLS * BW_TILE_SIZE;
+      canvas.height = BW_ROWS * BW_TILE_SIZE;
+      const ctx = canvas.getContext("2d");
+      gameArea.appendChild(canvas);
+
+      blockWorldData = loadBlockWorldFromStorage();
+
+      let isMouseDown = false;
+      let paintValue = 1;
+
+      canvas.addEventListener("mousedown", e => {
+        isMouseDown = true;
+        paintValue = (e.button === 2) ? 0 : 1;
+        paintAtEvent(e);
+      });
+      canvas.addEventListener("mouseup", () => isMouseDown = false);
+      canvas.addEventListener("mouseleave", () => isMouseDown = false);
+      canvas.addEventListener("mousemove", e => {
+        if (isMouseDown) paintAtEvent(e);
+      });
+      canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+      function paintAtEvent(e) {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const gx = Math.floor(mx / BW_TILE_SIZE);
+        const gy = Math.floor(my / BW_TILE_SIZE);
+        if (gx >= 0 && gx < BW_COLS && gy >= 0 && gy < BW_ROWS) {
+          blockWorldData[gy][gx] = paintValue;
+          saveBlockWorldToStorage(blockWorldData);
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = "#05060f";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let y = 0; y < BW_ROWS; y++) {
+          for (let x = 0; x < BW_COLS; x++) {
+            const sx = x * BW_TILE_SIZE;
+            const sy = y * BW_TILE_SIZE;
+            if (blockWorldData[y][x] === 1) {
+              ctx.fillStyle = "#1f2438";
+              ctx.fillRect(sx, sy, BW_TILE_SIZE, BW_TILE_SIZE);
+              ctx.fillStyle = "#2f3b5a";
+              ctx.fillRect(sx, sy, BW_TILE_SIZE, 6);
+            }
+            ctx.strokeStyle = "rgba(255,255,255,0.05)";
+            ctx.strokeRect(sx, sy, BW_TILE_SIZE, BW_TILE_SIZE);
+          }
+        }
+      }
+
+      function loop() {
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ===== EXPERIENCE 2: SKY OBBY TRIAL =====
+    function startObbyPlay() {
+      hintEl.textContent = "A/D or Arrows to move • Space/W/Up to jump • Don’t fall";
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 450;
+      const ctx = canvas.getContext("2d");
+      gameArea.appendChild(canvas);
+
+      const platforms = [
+        { x: 40, y: 360, w: 120, h: 20 },
+        { x: 220, y: 320, w: 100, h: 20 },
+        { x: 380, y: 280, w: 100, h: 20 },
+        { x: 540, y: 240, w: 100, h: 20 },
+        { x: 700, y: 200, w: 80, h: 20 }
+      ];
+      const player = { x: 60, y: 320, w: 24, h: 32, vx: 0, vy: 0, onGround: false };
+      const gravity = 0.7;
+      const moveSpeed = 3.2;
+      const jumpPower = 11;
+      let finished = false;
+
+      function rectIntersect(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      }
+
+      function update() {
+        let input = 0;
+        if (keys["a"] || keys["ArrowLeft"]) input -= 1;
+        if (keys["d"] || keys["ArrowRight"]) input += 1;
+        player.vx = input * moveSpeed;
+        player.vy += gravity;
+
+        if ((keys[" "] || keys["w"] || keys["ArrowUp"]) && player.onGround) {
+          player.vy = -jumpPower;
+        }
+
+        player.x += player.vx;
+        player.onGround = false;
+        for (let p of platforms) {
+          if (rectIntersect(player, p)) {
+            if (player.vx > 0) player.x = p.x - player.w;
+            else if (player.vx < 0) player.x = p.x + p.w;
+            player.vx = 0;
+          }
+        }
+
+        player.y += player.vy;
+        for (let p of platforms) {
+          if (rectIntersect(player, p)) {
+            if (player.vy > 0) {
+              player.y = p.y - player.h;
+              player.onGround = true;
+            } else if (player.vy < 0) {
+              player.y = p.y + p.h;
+            }
+            player.vy = 0;
+          }
+        }
+
+        if (player.y > canvas.height + 50) {
+          player.x = 60;
+          player.y = 320;
+          player.vx = player.vy = 0;
+          finished = false;
+        }
+
+        const last = platforms[platforms.length - 1];
+        if (player.x + player.w > last.x && player.y + player.h <= last.y + 5 && !finished) {
+          finished = true;
+          addXP(40);
+        }
+      }
+
+      function draw() {
+        ctx.fillStyle = "#05081a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, "#1a3b7f");
+        grad.addColorStop(1, "#05081a");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#fff";
+        for (let i = 0; i < 40; i++) {
+          ctx.globalAlpha = 0.2;
+          ctx.fillRect(Math.random()*canvas.width, Math.random()*canvas.height*0.5, 2, 2);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = "#3f8cff";
+        for (let p of platforms) {
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+        }
+
+        ctx.fillStyle = "#0af";
+        ctx.fillRect(player.x, player.y, player.w, player.h);
+
+        if (finished) {
+          ctx.fillStyle = "rgba(0,0,0,0.6)";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#0f0";
+          ctx.font = "20px Arial";
+          ctx.fillText("Obby complete! +40 XP", 40, 60);
+        }
+      }
+
+      function loop() {
+        update();
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ===== EXPERIENCE 3: LASER ARENA BOTS =====
+    function startArenaPlay() {
       hintEl.textContent = "WASD to move • Mouse to aim • Click to shoot";
       const canvas = document.createElement("canvas");
       canvas.width = 800;
       canvas.height = 450;
       const ctx = canvas.getContext("2d");
-      gameContainer.appendChild(canvas);
+      gameArea.appendChild(canvas);
 
-      const player = { x: canvas.width/2, y: canvas.height/2, r: 14, speed: 3, reload: 0 };
+      const player = { x: 400, y: 225, r: 14, speed: 3, reload: 0, hp: 100 };
       const bullets = [];
       const enemies = [];
       let spawnTimer = 0;
+      let score = 0;
 
       const mouse = { x: canvas.width/2, y: canvas.height/2, down: false };
       canvas.addEventListener("mousemove", e => {
@@ -376,7 +1059,7 @@
         if (side === 1) { x = canvas.width; y = Math.random() * canvas.height; }
         if (side === 2) { x = Math.random() * canvas.width; y = 0; }
         if (side === 3) { x = Math.random() * canvas.width; y = canvas.height; }
-        enemies.push({ x, y, r: 12, speed: 1.2 + Math.random()*0.8 });
+        enemies.push({ x, y, r: 12, speed: 1.4 + Math.random()*0.8, hp: 30 });
       }
 
       function update() {
@@ -393,10 +1076,10 @@
         player.y = Math.max(0, Math.min(canvas.height, player.y));
 
         if (player.reload > 0) player.reload--;
-        if (mouse.down && player.reload === 0) {
+        if (mouse.down && player.reload === 0 && player.hp > 0) {
           const angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
-          bullets.push({ x: player.x, y: player.y, vx: Math.cos(angle)*6, vy: Math.sin(angle)*6, life: 80 });
-          player.reload = 10;
+          bullets.push({ x: player.x, y: player.y, vx: Math.cos(angle)*7, vy: Math.sin(angle)*7, life: 70 });
+          player.reload = 8;
         }
 
         for (let b of bullets) {
@@ -411,7 +1094,7 @@
         spawnTimer--;
         if (spawnTimer <= 0) {
           spawnEnemy();
-          spawnTimer = 40;
+          spawnTimer = 50;
         }
 
         for (let e of enemies) {
@@ -423,18 +1106,23 @@
         for (let i = enemies.length-1; i >= 0; i--) {
           const e = enemies[i];
           const distP = Math.hypot(e.x - player.x, e.y - player.y);
-          if (distP < e.r + player.r) {
-            addXP(5);
-            enemies.splice(i, 1);
-            continue;
+          if (distP < e.r + player.r && player.hp > 0) {
+            player.hp -= 0.4;
+            if (player.hp <= 0) {
+              player.hp = 0;
+            }
           }
           for (let j = bullets.length-1; j >= 0; j--) {
             const b = bullets[j];
             const distB = Math.hypot(e.x - b.x, e.y - b.y);
             if (distB < e.r + 4) {
-              addXP(10);
-              enemies.splice(i, 1);
+              e.hp -= 20;
               bullets.splice(j, 1);
+              if (e.hp <= 0) {
+                enemies.splice(i, 1);
+                score++;
+                addXP(8);
+              }
               break;
             }
           }
@@ -442,24 +1130,57 @@
       }
 
       function draw() {
-        ctx.fillStyle = "#02030a";
+        ctx.fillStyle = "#05060f";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#0af";
-        ctx.beginPath();
-        ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
-        ctx.fill();
+
+        ctx.strokeStyle = "#1b2a4a";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += 40) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+          ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 40) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+          ctx.stroke();
+        }
+
         ctx.fillStyle = "#ff0";
         for (let b of bullets) {
           ctx.beginPath();
           ctx.arc(b.x, b.y, 4, 0, Math.PI*2);
           ctx.fill();
         }
+
         ctx.fillStyle = "#f44";
         for (let e of enemies) {
           ctx.beginPath();
           ctx.arc(e.x, e.y, e.r, 0, Math.PI*2);
           ctx.fill();
         }
+
+        ctx.fillStyle = "#0af";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "12px Arial";
+        ctx.fillText("Score: " + score, 10, 20);
+        ctx.fillText("HP: " + Math.floor(player.hp), 10, 36);
+
+        if (player.hp <= 0) {
+          ctx.fillStyle = "rgba(0,0,0,0.7)";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#f44";
+          ctx.font = "22px Arial";
+          ctx.fillText("You were eliminated!", 40, 60);
+          ctx.font = "14px Arial";
+          ctx.fillText("Switch experiences or reload to restart.", 40, 84);
+        }
       }
 
       function loop() {
@@ -470,79 +1191,108 @@
       loop();
     }
 
-    // ===== GAME 3: VOID RUNNER 2D =====
-    function startVoidRunner() {
-      hintEl.textContent = "W/S or Up/Down to change lanes";
+    // ===== EXPERIENCE 4: NEBULA DRIFT CIRCUIT =====
+    function startDriftPlay() {
+      hintEl.textContent = "A/D or Left/Right to steer • W/Up to thrust • Complete laps";
       const canvas = document.createElement("canvas");
       canvas.width = 800;
       canvas.height = 450;
       const ctx = canvas.getContext("2d");
-      gameContainer.appendChild(canvas);
+      gameArea.appendChild(canvas);
 
-      const lanesY = [260, 320, 380];
-      const player = { lane: 1, x: 120 };
-      const obstacles = [];
-      let spawnTimer = 0;
-      const speed = 7;
+      const ship = {
+        x: 400,
+        y: 225,
+        angle: 0,
+        vx: 0,
+        vy: 0
+      };
+      const friction = 0.98;
+      const thrustPower = 0.18;
+      let lapProgress = 0;
+      let laps = 0;
 
-      function spawnObstacle() {
-        const laneIndex = Math.floor(Math.random()*3);
-        obstacles.push({ laneIndex, x: canvas.width + 40, w: 40, h: 30 });
-      }
+      const checkpoints = [
+        { x: 400, y: 60, r: 40 },
+        { x: 720, y: 225, r: 40 },
+        { x: 400, y: 390, r: 40 },
+        { x: 80, y: 225, r: 40 }
+      ];
 
       function update() {
-        if ((keys["w"] || keys["ArrowUp"]) && player.lane > 0) {
-          player.lane--;
-          keys["w"] = keys["ArrowUp"] = false;
-        }
-        if ((keys["s"] || keys["ArrowDown"]) && player.lane < 2) {
-          player.lane++;
-          keys["s"] = keys["ArrowDown"] = false;
+        if (keys["a"] || keys["ArrowLeft"]) ship.angle -= 0.05;
+        if (keys["d"] || keys["ArrowRight"]) ship.angle += 0.05;
+        if (keys["w"] || keys["ArrowUp"]) {
+          ship.vx += Math.cos(ship.angle) * thrustPower;
+          ship.vy += Math.sin(ship.angle) * thrustPower;
         }
 
-        spawnTimer--;
-        if (spawnTimer <= 0) {
-          spawnObstacle();
-          spawnTimer = 40;
-        }
+        ship.vx *= friction;
+        ship.vy *= friction;
+        ship.x += ship.vx;
+        ship.y += ship.vy;
 
-        for (let o of obstacles) o.x -= speed;
+        if (ship.x < 0) ship.x = canvas.width;
+        if (ship.x > canvas.width) ship.x = 0;
+        if (ship.y < 0) ship.y = canvas.height;
+        if (ship.y > canvas.height) ship.y = 0;
 
-        for (let i = obstacles.length-1; i >= 0; i--) {
-          const o = obstacles[i];
-          if (o.x + o.w < 0) {
-            obstacles.splice(i, 1);
-            continue;
-          }
-          const py = lanesY[player.lane];
-          const px = player.x;
-          const oy = lanesY[o.laneIndex];
-          if (px < o.x + o.w && px + 30 > o.x && py < oy + o.h && py + 30 > oy) {
-            addXP(15);
-            obstacles.splice(i, 1);
+        const cp = checkpoints[lapProgress];
+        const dist = Math.hypot(ship.x - cp.x, ship.y - cp.y);
+        if (dist < cp.r) {
+          lapProgress++;
+          if (lapProgress >= checkpoints.length) {
+            lapProgress = 0;
+            laps++;
+            addXP(20);
           }
         }
       }
 
       function draw() {
-        ctx.fillStyle = "#02020a";
+        ctx.fillStyle = "#02030a";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = "#0af";
-        ctx.lineWidth = 2;
-        for (let y of lanesY) {
+
+        const grad = ctx.createRadialGradient(400, 225, 50, 400, 225, 400);
+        grad.addColorStop(0, "#10152a");
+        grad.addColorStop(1, "#02030a");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = "rgba(0,170,255,0.4)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(checkpoints[0].x, checkpoints[0].y);
+        for (let i = 1; i < checkpoints.length; i++) {
+          ctx.lineTo(checkpoints[i].x, checkpoints[i].y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        checkpoints.forEach((cp, i) => {
           ctx.beginPath();
-          ctx.moveTo(0, y + 20);
-          ctx.lineTo(canvas.width, y + 20);
+          ctx.strokeStyle = i === lapProgress ? "#0f0" : "rgba(0,170,255,0.5)";
+          ctx.lineWidth = 2;
+          ctx.arc(cp.x, cp.y, cp.r, 0, Math.PI*2);
           ctx.stroke();
-        }
-        ctx.fillStyle = "#f44";
-        for (let o of obstacles) {
-          const y = lanesY[o.laneIndex];
-          ctx.fillRect(o.x, y, o.w, o.h);
-        }
-        const py = lanesY[player.lane];
-        ctx.fillStyle = "#0f0";
-        ctx.fillRect(player.x, py, 30, 30);
+        });
+
+        ctx.save();
+        ctx.translate(ship.x, ship.y);
+        ctx.rotate(ship.angle);
+        ctx.fillStyle = "#0af";
+        ctx.beginPath();
+        ctx.moveTo(18, 0);
+        ctx.lineTo(-12, -10);
+        ctx.lineTo(-12, 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "12px Arial";
+        ctx.fillText("Laps: " + laps, 10, 20);
+        ctx.fillText("Checkpoint: " + (lapProgress+1) + "/" + checkpoints.length, 10, 36);
       }
 
       function loop() {
@@ -553,541 +1303,388 @@
       loop();
     }
 
-    // ===== GAME 4: QUANTUM BREAKER =====
-    function startBreaker() {
-      hintEl.textContent = "Move mouse to control paddle";
+    // ===== EXPERIENCE 5: CORE REACTOR DEFENSE =====
+    function startCoreDefensePlay() {
+      hintEl.textContent = "Click to place turrets (10 credits) • Defend the core";
       const canvas = document.createElement("canvas");
       canvas.width = 800;
       canvas.height = 450;
       const ctx = canvas.getContext("2d");
-      gameContainer.appendChild(canvas);
+      gameArea.appendChild(canvas);
 
-      const paddle = { x: canvas.width/2 - 50, y: canvas.height - 30, w: 100, h: 10 };
-      const ball = { x: canvas.width/2, y: canvas.height/2, vx: 4, vy: -4, r: 8 };
-      const bricks = [];
-      const rows = 5, cols = 10, bw = 60, bh = 20, offsetX = 70, offsetY = 60;
+      const core = { x: 400, y: 225, r: 26, hp: 100 };
+      const turrets = [];
+      const enemies = [];
+      let spawnTimer = 0;
+      let wave = 1;
 
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
-          bricks.push({ x: offsetX + c*bw, y: offsetY + r*bh, w: bw-4, h: bh-4, alive: true });
+      canvas.addEventListener("click", e => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const dist = Math.hypot(mx - core.x, my - core.y);
+        if (dist > 80 && credits >= 10) {
+          turrets.push({ x: mx, y: my, reload: 0 });
+          credits -= 10;
+          updateXPUI();
+        }
+      });
+
+      function spawnEnemy() {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 260;
+        const x = core.x + Math.cos(angle)*radius;
+        const y = core.y + Math.sin(angle)*radius;
+        enemies.push({ x, y, r: 10, speed: 0.6 + wave*0.05, hp: 20 + wave*2 });
+      }
+
+      function update() {
+        spawnTimer--;
+        if (spawnTimer <= 0) {
+          spawnEnemy();
+          spawnTimer = Math.max(40 - wave*2, 15);
+        }
+
+        for (let t of turrets) {
+          t.reload--;
+          if (t.reload <= 0) {
+            let target = null;
+            let bestDist = Infinity;
+            for (let e of enemies) {
+              const d = Math.hypot(e.x - t.x, e.y - t.y);
+              if (d < bestDist) {
+                bestDist = d;
+                target = e;
+              }
+            }
+            if (target && bestDist < 220) {
+              target.hp -= 6;
+              t.reload = 18;
+              addXP(1);
+            }
+          }
+        }
+
+        for (let e of enemies) {
+          const angle = Math.atan2(core.y - e.y, core.x - e.x);
+          e.x += Math.cos(angle)*e.speed;
+          e.y += Math.sin(angle)*e.speed;
+        }
+
+        for (let i = enemies.length-1; i >= 0; i--) {
+          const e = enemies[i];
+          const distCore = Math.hypot(e.x - core.x, e.y - core.y);
+          if (distCore < core.r + e.r) {
+            core.hp -= 0.4;
+            if (core.hp < 0) core.hp = 0;
+          }
+          if (e.hp <= 0) {
+            enemies.splice(i, 1);
+            addXP(5);
+          }
+        }
+
+        if (core.hp <= 0) {
+          wave = 1;
+          core.hp = 100;
+          enemies.length = 0;
+          turrets.length = 0;
+        }
+
+        if (Math.random() < 0.005) wave += 1;
+      }
+
+      function draw() {
+        ctx.fillStyle = "#02030a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const grad = ctx.createRadialGradient(core.x, core.y, 20, core.x, core.y, 260);
+        grad.addColorStop(0, "rgba(0,255,200,0.25)");
+        grad.addColorStop(1, "rgba(0,0,0,1)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.strokeStyle = "rgba(0,255,200,0.3)";
+        ctx.lineWidth = 1;
+        for (let r = 60; r <= 240; r += 60) {
+          ctx.beginPath();
+          ctx.arc(core.x, core.y, r, 0, Math.PI*2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#0ff";
+        ctx.beginPath();
+        ctx.arc(core.x, core.y, core.r, 0, Math.PI*2);
+        ctx.fill();
+        ctx.strokeStyle = "#0af";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = "#0af";
+        for (let t of turrets) {
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 8, 0, Math.PI*2);
+          ctx.fill();
+          ctx.strokeStyle = "#fff";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 12, 0, Math.PI*2);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "#f44";
+        for (let e of enemies) {
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.r, 0, Math.PI*2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "12px Arial";
+        ctx.fillText("Core HP: " + Math.floor(core.hp), 10, 20);
+        ctx.fillText("Wave: " + wave, 10, 36);
+        ctx.fillText("Turrets: " + turrets.length + " (10 credits each)", 10, 52);
+      }
+
+      function loop() {
+        update();
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ===== EXPERIENCE 6: ASTEROID RUN =====
+    function startAsteroidRunPlay() {
+      hintEl.textContent = "W/S or Up/Down to move • Avoid asteroids";
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 450;
+      const ctx = canvas.getContext("2d");
+      gameArea.appendChild(canvas);
+
+      const ship = { x: 80, y: 225, r: 14 };
+      const asteroids = [];
+      let spawnTimer = 0;
+      let distance = 0;
+      let alive = true;
+
+      function spawnAsteroid() {
+        const y = Math.random() * canvas.height;
+        const r = 10 + Math.random()*20;
+        const speed = 3 + Math.random()*3;
+        asteroids.push({ x: canvas.width + r, y, r, speed });
+      }
+
+      function update() {
+        if (!alive) return;
+
+        if (keys["w"] || keys["ArrowUp"]) ship.y -= 4;
+        if (keys["s"] || keys["ArrowDown"]) ship.y += 4;
+        ship.y = Math.max(ship.r, Math.min(canvas.height - ship.r, ship.y));
+
+        spawnTimer--;
+        if (spawnTimer <= 0) {
+          spawnAsteroid();
+          spawnTimer = 25;
+        }
+
+        for (let a of asteroids) {
+          a.x -= a.speed;
+        }
+        for (let i = asteroids.length-1; i >= 0; i--) {
+          if (asteroids[i].x < -asteroids[i].r) asteroids.splice(i, 1);
+        }
+
+        for (let a of asteroids) {
+          const d = Math.hypot(a.x - ship.x, a.y - ship.y);
+          if (d < a.r + ship.r) {
+            alive = false;
+            addXP(15);
+          }
+        }
+
+        distance += 0.2;
+      }
+
+      function draw() {
+        ctx.fillStyle = "#02030a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#fff";
+        for (let i = 0; i < 40; i++) {
+          ctx.globalAlpha = 0.2;
+          ctx.fillRect(Math.random()*canvas.width, Math.random()*canvas.height, 2, 2);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = "#0af";
+        ctx.beginPath();
+        ctx.arc(ship.x, ship.y, ship.r, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.fillStyle = "#888";
+        for (let a of asteroids) {
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, a.r, 0, Math.PI*2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "12px Arial";
+        ctx.fillText("Distance: " + distance.toFixed(1), 10, 20);
+
+        if (!alive) {
+          ctx.fillStyle = "rgba(0,0,0,0.7)";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#f44";
+          ctx.font = "20px Arial";
+          ctx.fillText("Impact! +15 XP", 40, 60);
         }
       }
 
-      canvas.addEventListener("mousemove", e => {
+      function loop() {
+        update();
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ===== EXPERIENCE 7: QUANTUM FLIP GRID =====
+    function startQuantumGridPlay() {
+      hintEl.textContent = "Click tiles to flip them and neighbors • Clear all lit tiles";
+      const canvas = document.createElement("canvas");
+      canvas.width = 400;
+      canvas.height = 400;
+      const ctx = canvas.getContext("2d");
+      gameArea.appendChild(canvas);
+
+      const size = 5;
+      const tileSize = canvas.width / size;
+      const grid = [];
+
+      for (let y = 0; y < size; y++) {
+        const row = [];
+        for (let x = 0; x < size; x++) {
+          row.push(Math.random() < 0.5 ? 1 : 0);
+        }
+        grid.push(row);
+      }
+
+      canvas.addEventListener("click", e => {
         const rect = canvas.getBoundingClientRect();
         const mx = e.clientX - rect.left;
-        paddle.x = mx - paddle.w/2;
+        const my = e.clientY - rect.top;
+        const gx = Math.floor(mx / tileSize);
+        const gy = Math.floor(my / tileSize);
+        flip(gx, gy);
+        flip(gx+1, gy);
+        flip(gx-1, gy);
+        flip(gx, gy+1);
+        flip(gx, gy-1);
+        if (isCleared()) {
+          addXP(25);
+        }
       });
 
-      function update() {
-        ball.x += ball.vx;
-        ball.y += ball.vy;
+      function flip(x, y) {
+        if (x < 0 || x >= size || y < 0 || y >= size) return;
+        grid[y][x] = grid[y][x] ? 0 : 1;
+      }
 
-        if (ball.x - ball.r < 0 || ball.x + ball.r > canvas.width) ball.vx *= -1;
-        if (ball.y - ball.r < 0) ball.vy *= -1;
-        if (ball.y > canvas.height + 50) {
-          ball.x = canvas.width/2;
-          ball.y = canvas.height/2;
-          ball.vx = 4;
-          ball.vy = -4;
+      function isCleared() {
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            if (grid[y][x] === 1) return false;
+          }
+        }
+        return true;
+      }
+
+      function draw() {
+        ctx.fillStyle = "#02030a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const sx = x * tileSize;
+            const sy = y * tileSize;
+            ctx.fillStyle = grid[y][x] ? "#0af" : "#111522";
+            ctx.fillRect(sx+2, sy+2, tileSize-4, tileSize-4);
+          }
         }
 
-        if (ball.x > paddle.x && ball.x < paddle.x + paddle.w && ball.y + ball.r > paddle.y && ball.y - ball.r < paddle.y + paddle.h) {
-          ball.vy *= -1;
-          ball.y = paddle.y - ball.r;
+        if (isCleared()) {
+          ctx.fillStyle = "rgba(0,0,0,0.7)";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = "#0f0";
+          ctx.font = "18px Arial";
+          ctx.fillText("Pattern stabilized! +25 XP", 40, 60);
         }
+      }
 
-        for (let b of bricks) {
-          if (!b.alive) continue;
-          if (ball.x > b.x && ball.x < b.x + b.w && ball.y - ball.r < b.y + b.h && ball.y + ball.r > b.y) {
-            b.alive = false;
-            ball.vy *= -1;
+      function loop() {
+        draw();
+        currentLoop = requestAnimationFrame(loop);
+      }
+      loop();
+    }
+
+    // ===== EXPERIENCE 8: PULSE RHYTHM LINE =====
+    function startPulsePlay() {
+      hintEl.textContent = "Press Space when the pulse is in the hit zone";
+      const canvas = document.createElement("canvas");
+      canvas.width = 600;
+      canvas.height = 200;
+      const ctx = canvas.getContext("2d");
+      gameArea.appendChild(canvas);
+
+      let pulseX = 0;
+      let speed = 4;
+      const hitZone = { x: 260, w: 80 };
+      let score = 0;
+      let attempts = 0;
+
+      function onKey(e) {
+        if (e.key === " ") {
+          attempts++;
+          if (pulseX > hitZone.x && pulseX < hitZone.x + hitZone.w) {
+            score++;
             addXP(5);
           }
         }
       }
-
-      function draw() {
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#0af";
-        ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
-        ctx.fillStyle = "#ff0";
-        ctx.beginPath();
-        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
-        ctx.fill();
-        ctx.fillStyle = "#f44";
-        for (let b of bricks) {
-          if (!b.alive) continue;
-          ctx.fillRect(b.x, b.y, b.w, b.h);
-        }
-      }
-
-      function loop() {
-        update();
-        draw();
-        currentLoop = requestAnimationFrame(loop);
-      }
-      loop();
-    }
-
-    // ===== GAME 5: GALAXIA PONG =====
-    function startPong() {
-      hintEl.textContent = "W/S to move left paddle";
-      const canvas = document.createElement("canvas");
-      canvas.width = 800;
-      canvas.height = 450;
-      const ctx = canvas.getContext("2d");
-      gameContainer.appendChild(canvas);
-
-      const paddleL = { x: 40, y: canvas.height/2 - 40, w: 10, h: 80 };
-      const paddleR = { x: canvas.width - 50, y: canvas.height/2 - 40, w: 10, h: 80 };
-      const ball = { x: canvas.width/2, y: canvas.height/2, vx: 4, vy: 3, r: 8 };
+      window.addEventListener("keydown", onKey);
 
       function update() {
-        if (keys["w"]) paddleL.y -= 5;
-        if (keys["s"]) paddleL.y += 5;
-        paddleL.y = Math.max(0, Math.min(canvas.height - paddleL.h, paddleL.y));
-
-        if (ball.y < paddleR.y + paddleR.h/2) paddleR.y -= 3;
-        else paddleR.y += 3;
-        paddleR.y = Math.max(0, Math.min(canvas.height - paddleR.h, paddleR.y));
-
-        ball.x += ball.vx;
-        ball.y += ball.vy;
-
-        if (ball.y - ball.r < 0 || ball.y + ball.r > canvas.height) ball.vy *= -1;
-
-        if (ball.x - ball.r < paddleL.x + paddleL.w && ball.y > paddleL.y && ball.y < paddleL.y + paddleL.h) {
-          ball.vx *= -1;
-          ball.x = paddleL.x + paddleL.w + ball.r;
-          addXP(2);
-        }
-        if (ball.x + ball.r > paddleR.x && ball.y > paddleR.y && ball.y < paddleR.y + paddleR.h) {
-          ball.vx *= -1;
-          ball.x = paddleR.x - ball.r;
-        }
-
-        if (ball.x < 0 || ball.x > canvas.width) {
-          ball.x = canvas.width/2;
-          ball.y = canvas.height/2;
-          ball.vx = -ball.vx;
-        }
+        pulseX += speed;
+        if (pulseX > canvas.width) pulseX = 0;
       }
 
       function draw() {
-        ctx.fillStyle = "#000";
+        ctx.fillStyle = "#02030a";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#0af";
-        ctx.fillRect(paddleL.x, paddleL.y, paddleL.w, paddleL.h);
-        ctx.fillRect(paddleR.x, paddleR.y, paddleR.w, paddleR.h);
-        ctx.fillStyle = "#ff0";
+
+        ctx.fillStyle = "rgba(0,255,0,0.2)";
+        ctx.fillRect(hitZone.x, 40, hitZone.w, 120);
+
+        ctx.strokeStyle = "#0af";
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
-        ctx.fill();
-      }
+        ctx.moveTo(0, 100);
+        ctx.lineTo(canvas.width, 100);
+        ctx.stroke();
 
-      function loop() {
-        update();
-        draw();
-        currentLoop = requestAnimationFrame(loop);
-      }
-      loop();
-    }
-
-    // ===== GAME 6: METEOR DODGE =====
-    function startMeteor() {
-      hintEl.textContent = "A/D or Arrows to move";
-      const canvas = document.createElement("canvas");
-      canvas.width = 800;
-      canvas.height = 450;
-      const ctx = canvas.getContext("2d");
-      gameContainer.appendChild(canvas);
-
-      const player = { x: canvas.width/2, y: canvas.height - 40, w: 30, h: 20 };
-      const meteors = [];
-      let spawnTimer = 0;
-      let score = 0;
-
-      function spawnMeteor() {
-        meteors.push({
-          x: Math.random()*canvas.width,
-          y: -20,
-          r: 15 + Math.random()*10,
-          vy: 2 + Math.random()*3
-        });
-      }
-
-      function update() {
-        if (keys["a"] || keys["ArrowLeft"]) player.x -= 5;
-        if (keys["d"] || keys["ArrowRight"]) player.x += 5;
-        player.x = Math.max(0, Math.min(canvas.width - player.w, player.x));
-
-        spawnTimer--;
-        if (spawnTimer <= 0) {
-          spawnMeteor();
-          spawnTimer = 20;
-        }
-
-        for (let m of meteors) {
-          m.y += m.vy;
-        }
-        for (let i = meteors.length-1; i >= 0; i--) {
-          const m = meteors[i];
-          if (m.y - m.r > canvas.height) {
-            meteors.splice(i, 1);
-            score++;
-            addXP(3);
-            continue;
-          }
-          if (player.x < m.x + m.r && player.x + player.w > m.x - m.r &&
-              player.y < m.y + m.r && player.y + player.h > m.y - m.r) {
-            score = 0;
-            meteors.length = 0;
-          }
-        }
-      }
-
-      function draw() {
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#0af";
-        ctx.fillRect(player.x, player.y, player.w, player.h);
-        ctx.fillStyle = "#f44";
-        for (let m of meteors) {
-          ctx.beginPath();
-          ctx.arc(m.x, m.y, m.r, 0, Math.PI*2);
-          ctx.fill();
-        }
         ctx.fillStyle = "#fff";
-        ctx.fillText("Score: " + score, 10, 20);
-      }
-
-      function loop() {
-        update();
-        draw();
-        currentLoop = requestAnimationFrame(loop);
-      }
-      loop();
-    }
-
-    // ===== GAME 7: ORBIT SNAKE =====
-    function startSnake() {
-      hintEl.textContent = "WASD or Arrows to move";
-      const canvas = document.createElement("canvas");
-      canvas.width = 600;
-      canvas.height = 400;
-      const ctx = canvas.getContext("2d");
-      gameContainer.appendChild(canvas);
-
-      const grid = 20;
-      let snake = [{x: 10, y: 10}];
-      let dir = {x: 1, y: 0};
-      let food = {x: 15, y: 10};
-      let moveTimer = 0;
-
-      function placeFood() {
-        food.x = Math.floor(Math.random()*(canvas.width/grid));
-        food.y = Math.floor(Math.random()*(canvas.height/grid));
-      }
-
-      function updateDir() {
-        if (keys["ArrowUp"] || keys["w"]) dir = {x: 0, y: -1};
-        if (keys["ArrowDown"] || keys["s"]) dir = {x: 0, y: 1};
-        if (keys["ArrowLeft"] || keys["a"]) dir = {x: -1, y: 0};
-        if (keys["ArrowRight"] || keys["d"]) dir = {x: 1, y: 0};
-      }
-
-      function update() {
-        moveTimer++;
-        updateDir();
-        if (moveTimer < 8) return;
-        moveTimer = 0;
-
-        const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
-        if (head.x < 0) head.x = canvas.width/grid - 1;
-        if (head.y < 0) head.y = canvas.height/grid - 1;
-        if (head.x >= canvas.width/grid) head.x = 0;
-        if (head.y >= canvas.height/grid) head.y = 0;
-
-        for (let s of snake) {
-          if (s.x === head.x && s.y === head.y) {
-            snake = [{x: 10, y: 10}];
-            return;
-          }
-        }
-
-        snake.unshift(head);
-        if (head.x === food.x && head.y === food.y) {
-          addXP(5);
-          placeFood();
-        } else {
-          snake.pop();
-        }
-      }
-
-      function draw() {
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#0f0";
-        for (let s of snake) {
-          ctx.fillRect(s.x*grid, s.y*grid, grid-2, grid-2);
-        }
-        ctx.fillStyle = "#ff0";
-        ctx.fillRect(food.x*grid, food.y*grid, grid-2, grid-2);
-      }
-
-      function loop() {
-        update();
-        draw();
-        currentLoop = requestAnimationFrame(loop);
-      }
-      loop();
-    }
-
-    // ===== GAME 8: ASTRO FLAP =====
-    function startFlap() {
-      hintEl.textContent = "Space/W/Up to flap";
-      const canvas = document.createElement("canvas");
-      canvas.width = 800;
-      canvas.height = 450;
-      const ctx = canvas.getContext("2d");
-      gameContainer.appendChild(canvas);
-
-      const bird = { x: 200, y: 200, vy: 0 };
-      const pipes = [];
-      let pipeTimer = 0;
-      let score = 0;
-
-      function spawnPipe() {
-        const gap = 120;
-        const topH = 50 + Math.random()*200;
-        pipes.push({ x: canvas.width, top: topH, bottom: topH + gap, w: 60 });
-      }
-
-      function update() {
-        if (keys[" "] || keys["w"] || keys["ArrowUp"]) {
-          bird.vy = -6;
-          keys[" "] = keys["w"] = keys["ArrowUp"] = false;
-        }
-        bird.vy += 0.4;
-        bird.y += bird.vy;
-
-        pipeTimer--;
-        if (pipeTimer <= 0) {
-          spawnPipe();
-          pipeTimer = 90;
-        }
-
-        for (let p of pipes) p.x -= 3;
-
-        for (let i = pipes.length-1; i >= 0; i--) {
-          const p = pipes[i];
-          if (p.x + p.w < 0) {
-            pipes.splice(i, 1);
-            score++;
-            addXP(4);
-            continue;
-          }
-          if (bird.x > p.x && bird.x < p.x + p.w &&
-             (bird.y < p.top || bird.y > p.bottom)) {
-            score = 0;
-            pipes.length = 0;
-            bird.y = 200;
-            bird.vy = 0;
-          }
-        }
-
-        if (bird.y > canvas.height || bird.y < 0) {
-          score = 0;
-          pipes.length = 0;
-          bird.y = 200;
-          bird.vy = 0;
-        }
-      }
-
-      function draw() {
-        ctx.fillStyle = "#001";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#0af";
         ctx.beginPath();
-        ctx.arc(bird.x, bird.y, 12, 0, Math.PI*2);
+        ctx.arc(pulseX, 100, 10, 0, Math.PI*2);
         ctx.fill();
-        ctx.fillStyle = "#0f0";
-        for (let p of pipes) {
-          ctx.fillRect(p.x, 0, p.w, p.top);
-          ctx.fillRect(p.x, p.bottom, p.w, canvas.height - p.bottom);
-        }
+
         ctx.fillStyle = "#fff";
+        ctx.font = "12px Arial";
         ctx.fillText("Score: " + score, 10, 20);
-      }
-
-      function loop() {
-        update();
-        draw();
-        currentLoop = requestAnimationFrame(loop);
-      }
-      loop();
-    }
-
-    // ===== GAME 9: LASER GRID =====
-    function startLasers() {
-      hintEl.textContent = "WASD or Arrows to move";
-      const canvas = document.createElement("canvas");
-      canvas.width = 800;
-      canvas.height = 450;
-      const ctx = canvas.getContext("2d");
-      gameContainer.appendChild(canvas);
-
-      const player = { x: 400, y: 225, r: 10 };
-      const lasers = [];
-      let timer = 0;
-      let score = 0;
-
-      function spawnLaser() {
-        const horizontal = Math.random() < 0.5;
-        if (horizontal) {
-          const y = Math.random()*canvas.height;
-          lasers.push({ horizontal: true, x1: 0, y1: y, x2: canvas.width, y2: y, t: 0 });
-        } else {
-          const x = Math.random()*canvas.width;
-          lasers.push({ horizontal: false, x1: x, y1: 0, x2: x, y2: canvas.height, t: 0 });
-        }
-      }
-
-      function update() {
-        if (keys["w"] || keys["ArrowUp"]) player.y -= 4;
-        if (keys["s"] || keys["ArrowDown"]) player.y += 4;
-        if (keys["a"] || keys["ArrowLeft"]) player.x -= 4;
-        if (keys["d"] || keys["ArrowRight"]) player.x += 4;
-        player.x = Math.max(0, Math.min(canvas.width, player.x));
-        player.y = Math.max(0, Math.min(canvas.height, player.y));
-
-        timer--;
-        if (timer <= 0) {
-          spawnLaser();
-          timer = 40;
-        }
-
-        for (let l of lasers) l.t++;
-
-        for (let i = lasers.length-1; i >= 0; i--) {
-          const l = lasers[i];
-          if (l.t > 60) {
-            lasers.splice(i, 1);
-            score++;
-            addXP(3);
-            continue;
-          }
-          if (l.horizontal) {
-            if (Math.abs(player.y - l.y1) < 5) {
-              score = 0;
-              lasers.length = 0;
-            }
-          } else {
-            if (Math.abs(player.x - l.x1) < 5) {
-              score = 0;
-              lasers.length = 0;
-            }
-          }
-        }
-      }
-
-      function draw() {
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#0af";
-        ctx.beginPath();
-        ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
-        ctx.fill();
-        for (let l of lasers) {
-          const alpha = l.t < 30 ? l.t/30 : 1;
-          ctx.strokeStyle = "rgba(255,0,0,"+alpha+")";
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.moveTo(l.x1, l.y1);
-          ctx.lineTo(l.x2, l.y2);
-          ctx.stroke();
-        }
-        ctx.fillStyle = "#fff";
-        ctx.fillText("Score: " + score, 10, 20);
-      }
-
-      function loop() {
-        update();
-        draw();
-        currentLoop = requestAnimationFrame(loop);
-      }
-      loop();
-    }
-
-    // ===== GAME 10: ORB COLLECTOR =====
-    function startOrbs() {
-      hintEl.textContent = "WASD or Arrows to move • Collect orbs before time runs out";
-      const canvas = document.createElement("canvas");
-      canvas.width = 800;
-      canvas.height = 450;
-      const ctx = canvas.getContext("2d");
-      gameContainer.appendChild(canvas);
-
-      const player = { x: 400, y: 225, r: 10, speed: 3 };
-      const orbs = [];
-      let time = 600; // frames
-      let score = 0;
-
-      function spawnOrb() {
-        orbs.push({
-          x: 50 + Math.random()*(canvas.width-100),
-          y: 50 + Math.random()*(canvas.height-100),
-          r: 8
-        });
-      }
-      for (let i = 0; i < 5; i++) spawnOrb();
-
-      function update() {
-        if (keys["w"] || keys["ArrowUp"]) player.y -= player.speed;
-        if (keys["s"] || keys["ArrowDown"]) player.y += player.speed;
-        if (keys["a"] || keys["ArrowLeft"]) player.x -= player.speed;
-        if (keys["d"] || keys["ArrowRight"]) player.x += player.speed;
-        player.x = Math.max(0, Math.min(canvas.width, player.x));
-        player.y = Math.max(0, Math.min(canvas.height, player.y));
-
-        time--;
-        if (time <= 0) {
-          time = 600;
-          score = 0;
-          orbs.length = 0;
-          for (let i = 0; i < 5; i++) spawnOrb();
-        }
-
-        for (let i = orbs.length-1; i >= 0; i--) {
-          const o = orbs[i];
-          const dist = Math.hypot(o.x - player.x, o.y - player.y);
-          if (dist < o.r + player.r) {
-            orbs.splice(i, 1);
-            score++;
-            addXP(6);
-            spawnOrb();
-          }
-        }
-      }
-
-      function draw() {
-        ctx.fillStyle = "#000";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#0af";
-        ctx.beginPath();
-        ctx.arc(player.x, player.y, player.r, 0, Math.PI*2);
-        ctx.fill();
-        ctx.fillStyle = "#ff0";
-        for (let o of orbs) {
-          ctx.beginPath();
-          ctx.arc(o.x, o.y, o.r, 0, Math.PI*2);
-          ctx.fill();
-        }
-        ctx.fillStyle = "#fff";
-        ctx.fillText("Score: " + score, 10, 20);
-        ctx.fillText("Time: " + Math.floor(time/60), 10, 40);
+        ctx.fillText("Attempts: " + attempts, 10, 36);
       }
 
       function loop() {
