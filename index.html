@@ -346,7 +346,7 @@
       loop();
     }
 
-    // ===== GAME 2: NEBULA ASSAULT (TOP-DOWN SHOOTER) =====
+    // ===== GAME 2: NEBULA ASSAULT =====
     function startNebula() {
       hintEl.textContent = "WASD to move • Mouse to aim • Click to shoot";
       const canvas = document.createElement("canvas");
@@ -405,8 +405,7 @@
           b.life--;
         }
         for (let i = bullets.length-1; i >= 0; i--) {
-          if (b
-ullets[i].life <= 0) bullets.splice(i, 1);
+          if (bullets[i].life <= 0) bullets.splice(i, 1);
         }
 
         spawnTimer--;
@@ -471,7 +470,7 @@ ullets[i].life <= 0) bullets.splice(i, 1);
       loop();
     }
 
-    // ===== GAME 3: VOID RUNNER 2D (LANE RUNNER) =====
+    // ===== GAME 3: VOID RUNNER 2D =====
     function startVoidRunner() {
       hintEl.textContent = "W/S or Up/Down to change lanes";
       const canvas = document.createElement("canvas");
@@ -554,7 +553,7 @@ ullets[i].life <= 0) bullets.splice(i, 1);
       loop();
     }
 
-    // ===== GAME 4: QUANTUM BREAKER (BRICK BREAKER) =====
+    // ===== GAME 4: QUANTUM BREAKER =====
     function startBreaker() {
       hintEl.textContent = "Move mouse to control paddle";
       const canvas = document.createElement("canvas");
